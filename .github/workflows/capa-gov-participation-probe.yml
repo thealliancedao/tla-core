@@ -1,0 +1,41 @@
+name: "One-time · CAPA governance participation probe"
+
+# 2026-11-29 (owner: how much CAPA must be staked directly for a poll to reach quorum, given how direct stakers have voted?).
+# Reads CAPA governance (config, state, polls, every staker's share and the votes still recorded), the ampCAPA hub's config and
+# state, and the ampCAPA DAO's proposals and votes; joins the stakers with token-catalog/supply/capa/wallets.json; writes
+# docs/fixtures/2026-11-29/capa-gov-participation-probe.json. Plain accounts are numbered ("w0001"), never written by address.
+# PUBLIC NODE, READ-ONLY GETs, paced (about 3 a second at most), a few hundred requests. No secret. Never the archive node.
+# Runs when this file is pushed, or by hand. Not scheduled.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['.github/workflows/capa-gov-participation-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/fixtures/2026-11-29
+            .github/scripts/capa-gov
+            token-catalog/supply/capa/wallets.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: probe (GET requests to a public node)
+        run: |
+          mkdir -p docs/fixtures/2026-11-29
+          OUT=docs/fixtures/2026-11-29/capa-gov-participation-probe.json node .github/scripts/capa-gov/participation-probe.mjs
+      - name: keep the answers
+        run: |
+          git config user.name "probe" && git config user.email "bot@thealliancedao.com"
+          git add docs/fixtures/2026-11-29/capa-gov-participation-probe.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "probe: CAPA governance participation ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
