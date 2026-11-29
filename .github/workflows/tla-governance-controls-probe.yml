@@ -1,0 +1,39 @@
+name: "One-time · TLA governance controls probe"
+
+# 2026-11-29 (owner: the aDAO treasury locks ampLUNA and votes — who could change the rules of that, or keep an account out?).
+# Reads the address book (owner, roles), the voting escrow (config, blacklist, totals, admin), the gauge's config, the aDAO
+# treasury's own vote record and locks, and the ampLUNA hub's config → docs/fixtures/2026-11-29/tla-governance-controls-probe.json.
+# A blacklisted plain account is written "<wallet>". PUBLIC NODE, READ-ONLY GETs, paced, a few dozen requests. No secret.
+# Never the archive node. Runs when this file is pushed, or by hand. Not scheduled.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tla-governance-controls-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/fixtures/2026-11-29
+            .github/scripts/tla-controls
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: probe (GET requests to a public node)
+        run: |
+          mkdir -p docs/fixtures/2026-11-29
+          OUT=docs/fixtures/2026-11-29/tla-governance-controls-probe.json node .github/scripts/tla-controls/controls-probe.mjs
+      - name: keep the answers
+        run: |
+          git config user.name "probe" && git config user.email "bot@thealliancedao.com"
+          git add docs/fixtures/2026-11-29/tla-governance-controls-probe.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "probe: TLA governance controls ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
