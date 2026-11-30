@@ -1,5 +1,28 @@
 # Index Page Changelog
 
+## 2026-11-30 — index 4.50 · alert-center 2.6.0: a live proposal counts down to the end of its vote
+
+- **The owner**, on the live Terra #4858 card: "Can we make it so there is a countdown timer please — something that shows time
+  until it ends and is more of a visual D - H:M:S."
+- A live proposal card has a row of its own under Turnout, **"Closes in"**: days – hours : minutes : seconds in four boxes,
+  ticking once a second. Beside it the end is written out — "ends Wed 2 Dec · 19:32 UTC" — and, for a reader who is not on
+  UTC, the same moment in their own time.
+- **Colour says how close:** cyan with more than a day left, amber inside the last 24 hours, red inside the last hour. At the
+  end the boxes read zero, the label reads "Closed" and the note says the result shows the next time the page reads the chain.
+- **An estimated end** (a block height turned into a time — Capapult's polls) shows days – hours : minutes with no seconds and
+  says "estimated from the block height". Past the estimate it says so, and does not claim the vote is closed.
+- The "closes in 2d 5h" pill it replaces is gone. The other pills (quorum, the pass line, "if it closed now") are unchanged. A
+  live vote with no numbers yet still counts down.
+- **How it runs:** the end time is the capture's own (`expiration.at_time_iso`); the digits come from the reader's clock. One
+  timer per page, aligned to the second; it stops when the props window is closed. Nothing new is fetched.
+- **Repair, same block:** on a phone the Yes/No and Turnout rows kept three columns — the bars were 0px wide and the numbers ran
+  off the card, with a sideways scroll. Under 640px the label, the bar and the numbers now stack.
+- Gate `gate-prop-countdown.mjs` 37/37, including the real governance capture (Terra #4858, #4860, #4861: the digits add up to
+  the seconds left to each prop's own end time); twelve planted faults caught. `gate-validator-votes.mjs` 36/36 — its check that
+  the home page loads the lib now follows the lib's version. Rendered on a desktop and a phone: no sideways scroll on the phone.
+- Not changed, noticed: `gate-alert-center-props.mjs` is still written for alert-center 1.10.0 and fails three checks, as it
+  did before this change.
+
 ## 2026-11-26 — index 4.48 · lib/contract-alerts.js 1.0.0: a Contracts tab beside Props
 
 - **The owner:** "something next to the Props tab … when something is alerting it is glowing or showing it needs attention,
