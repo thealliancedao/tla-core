@@ -1,5 +1,14 @@
 # Index Page Changelog
 
+## 2026-11-30 — index 4.51 · alert-center 2.6.1: the countdown moves to the right; the props window is solid
+
+- **The owner:** "Can we move the timer to the right side of the tiles? Also you can see parts of the other page faintly in
+  background."
+- The countdown boxes sit at the right edge of the "Closes in" row, with the end time to their left. On a phone they stay
+  left, stacked, as before.
+- The props window's background was 97% opaque, so the home page showed through faintly. It is solid now.
+- `gate-prop-countdown.mjs` 33/33, `gate-validator-votes.mjs` 36/36. Rendered on a desktop and a phone.
+
 ## 2026-11-30 — index 4.50 · alert-center 2.6.0: a live proposal counts down to the end of its vote
 
 - **The owner**, on the live Terra #4858 card: "Can we make it so there is a countdown timer please — something that shows time
