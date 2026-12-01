@@ -1,5 +1,16 @@
 # DAO Changelog
 
+## dao 1.12 — 2026-11-30 — ally member rows readable on a phone
+Owner, with a phone screenshot of Allies → Members: "look into the DAO tab … make sure we have the data and that things aren't broken."
+- **What was wrong:** on a phone each ally member row had no name, and its chips and grades were drawn on top of each other. The
+  name was squeezed to nothing by chips that could not wrap.
+- **Now:** the name line and the detail line wrap, chips stay whole, an unregistered voter shows a short address, and the small
+  label under the grade is left to wider screens.
+- **The data was fine:** all six governance captures were under an hour old and every proposal carries its voter list.
+- Rendered at 390px before and after: name 0px wide and 2–4 overlapping texts a row before; every name visible and none after.
+- Not changed: the aDAO and Alliance member lists use similar rows and were not checked on a phone. `gate-dao.mjs` stops with an
+  error before and after this change.
+
 ## dao 1.11 — 2026-09-25 — Lions loads on Lion DAO
 
 - Owner: "Lions doesn't load." On the Lion DAO tenant the page opens on Lions before the data lands; the stats cards now draw the view

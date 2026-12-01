@@ -1,5 +1,14 @@
 # TLA Stats Changelog
 
+## T8.19 — 2026-11-30 — the history popup waits for its past epochs
+Owner, a phone showing the TVL history with one row (E214): "Where did the past history on this go?"
+- **The history was not lost.** The per-epoch file held all 31 epochs (184 → 214). The popup drew with whatever had arrived: opened
+  before that file was in, or after its load failed, it showed the live epoch alone under "More history will appear".
+- **Now** the popup waits for the file (8 seconds at most) and asks once more for one that came back empty. If past epochs still
+  could not be loaded it says so, in amber, and says to open it again.
+- `gate-tla-tvl-split.mjs` 21/21 — five new checks: the file arriving late, a failed first load, and no file at all.
+- Not reproduced on the phone itself; this is the one way the page can show that single row with the file whole.
+
 ## T8.18 — 2026-11-27 — the TVL history says why the TVL moved: prices, or deposits and withdrawals
 Owner, on the TVL history popup: "we see TVL in USD but what are token prices doing — is this losing this much or are the tokens
 losing this much, is it outflows of liquidity or just prices … add a column for token prices and a second line in the chart —
