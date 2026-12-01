@@ -1,5 +1,14 @@
 # TLA Stats Changelog
 
+## T8.20 — 2026-12-01 — the history popup asks for its own history
+Owner, with the T8.19 popup on a phone reading "Some past epochs could not be loaded": "the chart doesn't work, only shows one epoch."
+- **The real cause.** The two per-epoch history files were only ever requested from inside the exit-risk code. On a visit that
+  never ran it — a phone on the Overview tab — the history was never asked for, so every history popup showed the live epoch alone.
+- T8.19 made the popup wait and retry, but its retry went through the same place, so it could only report the failure.
+- **Now** the two loads are their own functions and the popup calls them itself.
+- `gate-tla-tvl-split.mjs` 22/22 on today's data, with a check for exactly that visit. Lesson: T8.19 was shipped on a guessed
+  cause (a slow or failed load) that was never reproduced.
+
 ## T8.19 — 2026-11-30 — the history popup waits for its past epochs
 Owner, a phone showing the TVL history with one row (E214): "Where did the past history on this go?"
 - **The history was not lost.** The per-epoch file held all 31 epochs (184 → 214). The popup drew with whatever had arrived: opened
