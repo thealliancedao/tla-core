@@ -1,0 +1,59 @@
+name: "Public · ASTRO staking (yASTRO) — who stakes, how much, what it pays"
+
+# 2026-12-03: Astroport's ASTRO staking contract on Terra ("Astroport yASTRO" — the contract is itself the yASTRO token).
+#   · the contract's own settings, totals (staked / unbonding) and each reward token's rate;
+#   · EVERY holder — the token lists its own accounts — and each holder's balance, asked on the chain;
+#   · for the largest holders: rewards waiting and unstakes waiting.
+# Output: yastro/current.json · yastro/holders.json · yastro/history.json (one row a day) · yastro/daily/<date>.json.
+#
+# PUBLIC NODES ONLY, READ-ONLY. GET requests; nothing is simulated, signed or sent. This workflow has no secret and never
+# reads the archive node (the script refuses to run if an archive setting is present). One request at a time, at most
+# 2 a second, at most `max` requests a run (about 25 minutes at 3,000). A run that can't ask every balance asks the largest
+# and the longest-unasked first; the rest keep their last answer and the day it was given, and are asked on a later run.
+# Runs by hand, when this workflow or its script changes, and ONCE A DAY (04:43 UTC) so a day-by-day history builds up
+# (2026-12-03, owner: "let's start trying to get as much data as possible on it collected").
+# To stop the daily run: delete the two `schedule` lines below.
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 'LEAVE AT 3000. The most requests this run may send (ceiling 6000).'
+        required: false
+        default: '3000'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/yastro.yml', '.github/scripts/yastro/read.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: yastro
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/yastro
+            yastro
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: the script's own check (no network)
+        run: node .github/scripts/yastro/mock-run.mjs
+      - name: read the contract (GET requests to public nodes)
+        env:
+          MAX_REQUESTS: ${{ github.event.inputs.max || '3000' }}
+        run: node .github/scripts/yastro/read.mjs
+      - name: commit what was read
+        run: |
+          git config user.name "yastro" && git config user.email "bot@thealliancedao.com"
+          git add yastro
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -q -m "yastro: $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 15)); done; exit 1
