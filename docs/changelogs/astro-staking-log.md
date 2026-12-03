@@ -4,7 +4,7 @@
 - **Wrong in 1.0.0, for a few hours:** the page read the Astroport feed's ASTRO price directly. The price file itself flags that
   feed as stale for ASTRO (about twice its final price), so the staked value showed about 2× too high and the yearly rate about
   half of what it works out to.
-- **Now:** the price file's  — the same price the rest of the site uses — and the tile names its source.
+- **Now:** the price file's `final_price_usd` — the same price the rest of the site uses — and the tile names its source.
   Gate 18/18, with a check that a disagreeing feed changes nothing.
 
 ## astro-staking.html 1.0.0 · tools.html 1.12 — 2026-12-03 — a new tool: who stakes ASTRO on Terra
