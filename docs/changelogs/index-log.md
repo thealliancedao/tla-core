@@ -1,5 +1,16 @@
 # Index Page Changelog
 
+## 2026-12-05 — new-here 1.3 · new-here-tla 1.1: the TLA video series is one player, the epoch recap first
+
+- **The owner:** "this page is next to impossible to find … best place to put this is a link in the New Here tab for TLA and
+  the New here link in the footer where we had a placeholder for a video series." Then: "a view window where the selected
+  video is played … after the video is over you can move to the next video easily. Also where will we have an epoch video?"
+- New here → video series (1.2) carried the eight TLA clips as tiles; 1.3 replaces them with `lib/tla-player.js`: one viewing
+  window, fullscreen, the list beside it, up-next when a clip ends — and "This week in TLA · epoch 214" as the first item,
+  before the eight steps. The aDAO episodes stay "in production".
+- New here → TLA (1.1) opens with "Watch the eight-step explainer first" → tla-explained.
+- Details and the gate in tla-log.md (tla-explained 1.4.0).
+
 ## 2026-11-30 — index 4.51 · alert-center 2.6.1: the countdown moves to the right; the props window is solid
 
 - **The owner:** "Can we move the timer to the right side of the tiles? Also you can see parts of the other page faintly in

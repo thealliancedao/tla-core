@@ -1,5 +1,39 @@
 # TLA Stats Changelog
 
+## tla-explained 1.4.0 · lib/tla-player 1.0.0 — 2026-12-05 — one player: the epoch recap, then the eight steps
+Owner: "Should have a view window where the selected video is played and you're able to make full screen, then after the video
+is over you can move to the next video easily. Also where will we have an epoch video?"
+- **`lib/tla-player.js`** — one viewing window (9:16, native controls, a ⛶ Fullscreen button; the player's own control works too),
+  the playlist beside it on a desktop and under it on a phone, Previous / Next, and when a clip ends an "Up next · 5 s" card
+  with Play now / Stay (auto-play can be switched off). Keyboard: ← → space f. Nothing downloads until play (`preload=none`,
+  no `src` until the first play).
+- **The epoch video is the first item**: "This week in TLA · epoch 214" (2:43), then the eight steps. The recap says what moved
+  epoch 213 → 214: emissions (−15% on the week, LUNA 2.99¢ → 2.55¢), liquidity (−$180k: −$86k prices, −$93k money, the pools
+  it left and entered), the vote-share gainers and losers, APR rises and falls, who holds the votes (one wallet 27.7%, Votion's
+  arbLUNA vault 22.5%, Lion DAO 3.3% — wallets named only where the DAO roster names them), this round's bribes by payer
+  (PD $320, Lion DAO $150, others $37), and the open Terra / PD proposals with their closing days. Its figures are published
+  beside the clips in `assets/video/tla/numbers-in-the-clips.json → recap`, each with its product.
+- The player reads `tla-core/tla-clips/index.json` when it exists (the weekly clips job will write it; until then the
+  built-in list of today's files) — so the Monday re-cut replaces the clips without a site change.
+- Mounted on the explainer's cover (in place of the "Watch all eight" tile; the 11-minute single file stays as a link) and in
+  **New here → video series** (new-here 1.3, in place of the eight tiles). The per-step "Watch this step" posters are unchanged.
+- Step 2 re-cut: the "Voters" card no longer lands on top of the "≈ 90% a year, net" figure at the end of the clip (owner's
+  screenshot). The full cut re-joined.
+- `gate-tla-explained.mjs` 38/38 on today's eris-apr / tla-snapshot / runway / prices: the player's order (recap first, the
+  eight in the page's order), every file it lists exists, nothing downloads on load, pick → plays, ended → up-next → auto-advance,
+  the cover's hash untouched, the recap's numbers published with the epoch named.
+
+## tla-explained 1.1.0 → 1.3.0 — 2026-12-04 / 05 — "TLA in eight steps", narrated
+Owner: "something that explains it to people, not something they have to read."
+- 1.1.0: a narrated clip per step (1080×1920, Kokoro voice, the page's figures on screen) and the full cut on the cover.
+- 1.2.0 (owner review): the reward split in numbers from eris-apr (stakers 71.5% · TLA 17.9% · PD Treasury 7.2% · others 3.4%;
+  337k LUNA ≈ $9.8k a week, 17.6M ≈ $510k a year at 2.9¢); 100% of VP counts in every bucket and is split between that bucket's
+  pools; anyone bribes — PD, projects, DAOs, users — shown by payer for the live round; the take rate builds a treasury from both
+  sides of each pair; the clips re-cut as motion scenes. `assets/video/tla/` (clips, posters, `script.json`,
+  `numbers-in-the-clips.json` with every figure's product and capture time).
+- 1.3.0: a desktop layout (wide, the clip beside the step); reached from New here → TLA ("Watch the eight-step explainer first")
+  and the New here video series; app.html Help row and TLA Stats Docs link.
+
 ## T8.20 — 2026-12-01 — the history popup asks for its own history
 Owner, with the T8.19 popup on a phone reading "Some past epochs could not be loaded": "the chart doesn't work, only shows one epoch."
 - **The real cause.** The two per-epoch history files were only ever requested from inside the exit-risk code. On a visit that
