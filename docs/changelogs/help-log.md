@@ -1,5 +1,13 @@
 # Help Page Changelog
 
+## v1.33.0 — 2026-12-13 — "who decides over the take?", "do they vote together?"
+
+- **Tool `take_rate` 1.3.0, action `roles`** (`splits: true` lists the non-unanimous votes): the two DAOs, their members (tags),
+  the share needed and the fewest who can pass, each member's votes, how often two voted alike, what each role account holds.
+- **Rule 23 addition:** never put a name to a tag, even one the visitor supplies; never say two members are the same person or
+  act together — give the count; always say a person can hold accounts the record cannot see.
+- **Gate:** `gate-take-rate-tool.mjs` 20/20; `gate-tla-whales-tool.mjs` 53/53.
+
 ## v1.32.0 — 2026-12-13 — "what did the Operations Wallet do with it?"
 
 - **Tool `take_rate` 1.2.0:** `moved` also returns what the account the take was sent to received, sent back to the take

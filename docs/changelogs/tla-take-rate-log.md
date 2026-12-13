@@ -1,5 +1,23 @@
 # TLA Take Rate Changelog
 
+## tla-take-rate.html 1.3.0 · take-roles 1.0.0 · take-derive 1.4.0 — 2026-12-13 — who decides
+- **The owner:** "we want people to understand what is actually going on, who is benefiting and who is best positioned to
+  benefit."
+- **Read from the chain** (`take-rate-roles.yml`, public node, by hand, 391 requests): the take recipient's DAO and the DAO it
+  administers ("Liquidity Alliance" — "holds LA locks and chain owned liquidity"): the voting group, the rule to pass, every
+  proposal and every vote on it. Then, with no network, the same accounts in files this repo already publishes (Whales
+  earnings, vote-lock power, the take trace).
+- **Found:** the same four accounts, equal weight, vote in both DAOs. Stewardship needs 75% and Liquidity Alliance 67% — any
+  three of the four in both. Only a member can execute. 318 and 50 proposals; 17 and 0 votes that were not unanimous. Pairs of
+  current members voted alike 93.8%–99.3% of the times both voted. One earlier voter is no longer a member.
+- **What the role accounts hold themselves:** none has LP staked in TLA today. Three of the four hold vote locks of about
+  0.8–0.95% of all vote-lock power each (ranks 15–19 of 214); the fourth holds almost none. One member was sent about $419 by
+  the take recipient (proposal 156, "Unwrap WH assets"). The "Operations Wallet" is not a member.
+- **An account is a tag — no address, no name.** The chain does not say who a member is. A person can hold other accounts the
+  page cannot see; the card says so. Counts only, no verdict.
+- **Also here:** `take-who.mjs` 1.1.0 (one-off public-node read of a DAO's name, admin, group, rules, LP tokens).
+- **Checks:** page gate 45/45 on the real file (7 new). Seen locally at desktop and phone width.
+
 ## tla-take-rate.html 1.2.0 · take-follow 1.0.0 · take-derive 1.3.0 — 2026-12-13 — what the account it was sent to did next
 - **The owner:** "we can just run it in the public repo … all these things are being brought to light."
 - **How:** `take-rate-follow.yml` (archive, by hand) takes the account from one public proposal execution and reads its own
