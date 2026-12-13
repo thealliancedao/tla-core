@@ -8,6 +8,14 @@ on:
       contracts:
         description: 'Up to four contract addresses, comma-separated'
         required: true
+      gov:
+        description: '1 = also list Terra governance proposals (newest 14)'
+        required: false
+        default: '0'
+      out_name:
+        description: 'File name for the fixture (letters, digits, dashes)'
+        required: false
+        default: 'take-who'
       lp_holders:
         description: 'Of those, the ones whose LP tokens and TLA stakes are also read (about 90 more GETs each)'
         required: false
@@ -34,6 +42,8 @@ jobs:
         env:
           CONTRACTS: ${{ inputs.contracts }}
           LP_HOLDERS: ${{ inputs.lp_holders }}
+          GOV: ${{ inputs.gov }}
+          OUT_NAME: ${{ inputs.out_name }}
         run: node .github/scripts/take-rate/take-who.mjs
       - name: keep it
         run: |
