@@ -14,5 +14,7 @@ ok('coins coming back are read coin by coin; a coin sent on is an out row', p.in
 ok('a burn by somebody else is not the recipient\'s', !p.out.some((x) => x[2] === 'burned'));
 ok('the proposal number, the contracts called and the message — and neither the memo nor who pressed execute', p.proposals[0] === '7' && p.calls.some((c) => c[0] === PAIR && c[1] === 'withdraw_liquidity') && p.msgs[0][0] === PROP && p.msgs[0][1] === 'execute' && !JSON.stringify(p).includes('never kept') && !JSON.stringify(p.msgs).includes(W));
 ok('chunks: a new chunk at every start key', chunks([['a', 1], ['b', 2], ['a', 3]], 'a').length === 2);
+{ const q = JSON.parse(JSON.stringify(joined)); q.logs[0].events[1].attributes = [...A({ sender: PAIR, recipient: R, amount: '900uluna' }), ...A({ sender: R, recipient: W, amount: '100uluna' })]; const z = parseTrace(q, R);
+  ok('bank transfers are read whatever order the node gives sender and recipient in', z.in.length === 1 && z.in[0][2] === PAIR && z.out.some((x) => x[0] === 'native:uluna' && x[1] === '100' && x[2] === W), z); }
 const failed = parseTrace({ timestamp: 't', height: '1', code: 5, events: [] }, R); ok('a failed transaction is marked', failed.ok === false && failed.out.length === 0);
 console.log(`\n=== mock take-trace: ${pass} passed · ${fail} failed ===`); process.exit(fail ? 1 : 0);

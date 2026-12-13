@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// take-trace.mjs 1.0.0 (2026-12-13) — what the take-rate recipient did with what it received.
+// take-trace.mjs 1.0.1 (2026-12-13) — what the take-rate recipient did with what it received.
 // The Take Rate tab says of 22 pools "moved out": the LP the take sent is no longer held there. That is read from balances. This
 // job reads the transactions behind it: every transaction in which the recipient contract itself acted (a DAO acts only when a
 // passed proposal is executed), and from each one what left the recipient, what came in, and which contracts were called.
@@ -25,6 +25,8 @@ const OUT = 'tla-take-rate/trace-txs.json.gz';
 
 /** attributes of one event split where a new `start` key begins — a node's logs join every wasm / transfer event of a message into one */
 export function chunks(a, start) { const out = []; let cur = null; for (const kv of a) { if (kv[0] === start || !cur) { cur = []; out.push(cur); } cur.push(kv); } return out; }
+/** attributes split where a key comes round again — one bank transfer is recipient + sender + amount in whatever order the node gives them */
+export function groups(a) { const out = []; let cur = null, has = null; for (const kv of a) { if (!cur || has.has(kv[0])) { cur = []; has = new Set(); out.push(cur); } cur.push(kv); has.add(kv[0]); } return out; }
 const CW20_MOVES = new Set(['transfer', 'send', 'transfer_from', 'send_from', 'burn', 'burn_from', 'mint']);
 /** one transaction → { t, h, proposals, out: [[asset, amount, to]], in: [[asset, amount, from]], calls: [[contract, action]], msgs: [[contract, top key]] } — R is the recipient */
 export function parseTrace(tr, R) {
@@ -35,20 +37,22 @@ export function parseTrace(tr, R) {
       if (addr && act) { const k = addr + '|' + act; if (!seen.has(k)) { seen.add(k); calls.push([addr, act]); } }
       if (addr && CW20_MOVES.has(act) && /^\d+$/.test(String(g('amount') || ''))) { const from = g('from') || g('owner') || (act === 'mint' ? null : g('by')), to = g('to') || g('recipient') || null;
         if (from === R) out.push(['cw20:' + addr, g('amount'), act.startsWith('burn') ? 'burned' : to]); else if (to === R) inn.push(['cw20:' + addr, g('amount'), act === 'mint' ? 'minted' : from]); } }
-    if (e.type === 'transfer') for (const c of chunks(e.a, 'recipient')) { const g = (k) => (c.find((x) => x[0] === k) || [])[1]; const to = g('recipient'), from = g('sender'); if (from !== R && to !== R) continue; if (from === to) continue;
+    if (e.type === 'transfer') for (const c of groups(e.a)) { const g = (k) => (c.find((x) => x[0] === k) || [])[1]; const to = g('recipient'), from = g('sender'); if (from !== R && to !== R) continue; if (from === to) continue;
       for (const coin of String(g('amount') || '').split(',')) { const m = coin.match(/^(\d+)(.+)$/); if (!m) continue; if (from === R) out.push(['native:' + m[2], m[1], to]); else inn.push(['native:' + m[2], m[1], from]); } }
   }
   const msgs = []; for (const m of (tr.tx && tr.tx.body && tr.tx.body.messages) || []) { if (m.contract && m.msg && typeof m.msg === 'object') msgs.push([m.contract, Object.keys(m.msg)[0] || '']); else msgs.push([null, String(m['@type'] || '').split('.').pop()]); }
-  return { t: tr.timestamp, h: Number(tr.height), ok: Number(tr.code || 0) === 0, proposals: [...props], out, in: inn, calls, msgs };
+  const tk = evs.filter((e) => e.type === 'transfer').slice(0, 1).map((e) => e.a.slice(0, 6).map((x) => x[0]).join(','))[0] || null;
+  return { t: tr.timestamp, h: Number(tr.height), transfer_keys: tk, ok: Number(tr.code || 0) === 0, proposals: [...props], out, in: inn, calls, msgs };
 }
 
+const PARSER = 2;
 const load = () => { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(core, OUT))).toString('utf8')); } catch { return { schemaVersion: 1, recipient: null, total: null, pages_done: [], page_size: PAGE, txs: {} }; } };
 async function get(url) { const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'tla-take-trace/1.0' }, signal: AbortSignal.timeout(60000) }); const text = await r.text(); let j = null; try { j = JSON.parse(text); } catch { } return { status: r.status, j }; }
 
 async function main() {
   if (!ARCHIVE) throw new Error('ARCHIVE_LCD is not set');
   const R = JSON.parse(fs.readFileSync(path.join(core, 'tla-take-rate/current.json'), 'utf8')).now.recipient.address; if (!/^terra1[0-9a-z]{58}$/.test(R)) throw new Error('the recipient on record is not a contract address');
-  let store = load(); if (store.recipient !== R || store.page_size !== PAGE) store = { schemaVersion: 1, recipient: R, total: null, pages_done: [], page_size: PAGE, txs: {} };
+  let store = load(); if (store.recipient !== R || store.page_size !== PAGE || store.parser !== PARSER) store = { schemaVersion: 1, parser: PARSER, recipient: R, total: null, pages_done: [], page_size: PAGE, txs: {} };
   const stats = { requests: 0, failed: 0, pages_read: 0, stopped: null }; const cond = `wasm._contract_address='${R}'`;
   let dialect = null, total = null, waited = false, streak = 0;
   const ask = async (url) => { if (stats.requests >= LIMIT) { stats.stopped = `request limit of this run (${LIMIT})`; return null; } if (Date.now() - t0 > MAX_MS) { stats.stopped = 'time limit of this run'; return null; }
@@ -69,7 +73,7 @@ async function main() {
     const list = r.j.tx_responses || []; if (!list.length) { stats.stopped = `page ${p} came back empty — stopped`; break; }
     for (const tr of list) store.txs[tr.txhash] = parseTrace(tr, R); stats.pages_read++; if (!store.pages_done.includes(p) && list.length === PAGE) store.pages_done.push(p); }
   const have = Object.keys(store.txs).length, ts = Object.values(store.txs).map((x) => x.t).sort();
-  console.log(JSON.stringify({ stats, kept: have, of: total, first: ts[0] || null, last: ts[ts.length - 1] || null, with_something_leaving: Object.values(store.txs).filter((x) => x.out.length).length }, null, 1));
+  console.log(JSON.stringify({ stats, kept: have, of: total, first: ts[0] || null, last: ts[ts.length - 1] || null, with_something_leaving: Object.values(store.txs).filter((x) => x.out.length).length, with_something_arriving: Object.values(store.txs).filter((x) => x.in.length).length, transfer_key_orders: [...new Set(Object.values(store.txs).map((x) => x.transfer_keys))].slice(0, 6) }, null, 1));
   if (DRY) { console.log('dry run — nothing written'); return; }
   store.readAt = new Date().toISOString(); fs.mkdirSync(path.join(core, 'tla-take-rate'), { recursive: true }); fs.writeFileSync(path.join(core, OUT), zlib.gzipSync(Buffer.from(JSON.stringify(store)), { level: 9 }));
 }
