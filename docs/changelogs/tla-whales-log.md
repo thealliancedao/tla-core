@@ -1,5 +1,21 @@
 # TLA Whales Changelog
 
+## tla-whales.html 1.4.0 · then-now 1.1.0 — 2026-12-13 — what staying is worth
+- **The owner:** "we don't need to call out wallet names but should be able to see how whales are benefiting from it."
+- **In Leaving & staying:** the LUNA a week earned by the accounts that stayed, on the first read and now; the same for those
+  that added, cut, left or are new; and the 15 accounts earning the most now, each with staked then → now, LUNA a week
+  then → now, the change and its share of all rewards. Accounts are shown as everywhere else on the page (a verified label, a
+  registered name, or the short address) — no owner is guessed.
+- **How it is counted:** each account's share of each pool × the LUNA that pool is paid a week (`dex-data/eris-apr/daily`), on
+  the day of the first whales read and today. **In LUNA**, so a price move is not a gain. An estimate from shares, before the
+  take rate — not a record of claims; the page says so.
+- **New file `tla-whales/earning.json`** (per account: class, $ staked then / now, LUNA a week then / now). `then-now.json`
+  itself still holds no account — it carries the sums per group (`holders.earning`). `history.json` now remembers
+  `[$ staked, LUNA a week]` per account at each kept day.
+- **First read:** the 103 accounts that stayed or added earned about 147K LUNA a week on 27 Nov and about 274K now (+87%); the
+  19 that left were earning 115K; all pools together paid 336K a week then and 365K now.
+- **Checks:** `mock-then-now.mjs` 8/8; page gate 120/120 (7 new, incl. the file missing).
+
 ## tla-whales.html 1.3.0 · then-now 1.0.0 — 2026-12-13 — Leaving & staying: liquidity that left, the reward rate beside it, who is still there
 - **Asked in public (13 Dec):** "can we get stats on this? how has the apr jumped …". The owner: "can we add something to TLA stats
   for this". This is the neutral answer: counts and sums for every pool and every account the same way. The view names no account
