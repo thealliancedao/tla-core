@@ -1,0 +1,40 @@
+name: "One-time · TLA take-rate probe"
+
+# 2026-12-13 (owner: how much has the take rate collected from the LPs, and where is it now?).
+# Reads the address book, each bucket's staking contract (config, per-LP take rate and its own taken / harvested counters,
+# staked totals) and the address the take is sent to today (what it is, its coin and LP-token balances, what it staked back)
+# → docs/fixtures/2026-12-13/take-rate-probe.json. A plain account is written "<wallet>".
+# PUBLIC NODE, READ-ONLY GETs, paced, about 150 requests. No secret. Never the archive node.
+# Runs when this file is pushed, or by hand. Not scheduled.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['.github/workflows/take-rate-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/fixtures/2026-12-13
+            .github/scripts/take-rate
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: probe (GET requests to a public node)
+        run: |
+          mkdir -p docs/fixtures/2026-12-13
+          OUT=docs/fixtures/2026-12-13/take-rate-probe.json node .github/scripts/take-rate/take-rate-probe.mjs
+      - name: keep the answers
+        run: |
+          git config user.name "probe" && git config user.email "bot@thealliancedao.com"
+          git add docs/fixtures/2026-12-13/take-rate-probe.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "probe: TLA take rate ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
