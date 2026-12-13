@@ -1,5 +1,15 @@
 # Help Page Changelog
 
+## v1.34.0 — 2026-12-13 — "is TLA shutting down?", "can I withdraw my lock?", "what is proposal 4866?"
+
+- **Tool `tla_status` 1.0.0** (`lib/tla-status-tool.js`), reading the file the "Where TLA stands" card on Contract Watch renders
+  (`contract-watch/tla-status.json`): vote locks decommissioned or not, the address book's owner, who can upgrade the
+  contracts, the owning DAO's open proposals (what they would run, votes, who has not voted, expiry), Terra's proposals about
+  TLA with tally and turnout. `detail: true` adds role holders, contracts and each proposal's own text.
+- **Rule 24:** call it first for any such question; say when it was read and how old it is; what a proposal would do is as its
+  messages read, not tested; never predict an outcome or anyone's intent; never tell a visitor to withdraw, unlock, stay or sell.
+- **Gate:** `gate-tla-status-tool.mjs` 7/7 on the real file; `gate-take-rate-tool.mjs` 20/20; `gate-tla-whales-tool.mjs` 53/53.
+
 ## v1.33.0 — 2026-12-13 — "who decides over the take?", "do they vote together?"
 
 - **Tool `take_rate` 1.3.0, action `roles`** (`splits: true` lists the non-unanimous votes): the two DAOs, their members (tags),
