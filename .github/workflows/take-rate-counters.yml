@@ -1,0 +1,63 @@
+name: "Archive · TLA take rate — the contracts' counters, week by week"
+
+# 2026-12-13 (owner: "what it has looked like over time"; "you can use the archive node for anything you need").
+# The four staking contracts keep a running total per LP token of what the take rate has accrued (`taken`) and sent to the take
+# recipient (`harvested`). This job reads that total as it stood at the start of every round since Sept 2024 — the heights are
+# already listed in dex-data/state-history/index.json — so the weekly take is exact: 4 state reads a round, about 476 in all.
+# (Adding up distribution transactions cannot do it: the weekly record holds under half of them.)
+#
+# THE ARCHIVE NODE IS A COURTESY. One request at a time, 300 ms apart; at most `limit` requests a run; the run stops by itself
+# at 8 failures in a row, at a second 429 / 5xx, or after 30 minutes. A chain answer is kept and never retried. Rounds already
+# read are skipped, so a second run only reads what is left. It shares the `archive-node` queue. BY HAND ONLY — never scheduled.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'LEAVE AT 600. The most requests this run may send (ceiling 800). The whole job needs about 476.'
+        required: false
+        default: '600'
+      epochs:
+        description: 'Leave empty for every round not read yet. Or a few round numbers, comma-separated (a test: 97,150,215).'
+        required: false
+        default: ''
+      dry_run:
+        description: '1 = read and report, write nothing'
+        required: false
+        default: '0'
+permissions:
+  contents: write
+concurrency:
+  group: archive-node
+  cancel-in-progress: false
+jobs:
+  counters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/take-rate
+            dex-data/state-history/index.json
+            tla-take-rate/counters.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: read the counters (the archive node, one state read at a time, paced)
+        env:
+          ARCHIVE_LCD: ${{ secrets.ARCHIVE_LCD }}
+          LIMIT: ${{ inputs.limit || '600' }}
+          EPOCHS: ${{ inputs.epochs || '' }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
+          REQ_DELAY_MS: '300'
+          MAX_MINUTES: '30'
+        run: node .github/scripts/take-rate/take-counters.mjs
+      - name: keep what was read
+        if: inputs.dry_run != '1'
+        run: |
+          git config user.name "take-rate-counters" && git config user.email "bot@thealliancedao.com"
+          git add tla-take-rate/counters.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla take rate: the contracts' counters by round ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
