@@ -1,0 +1,41 @@
+name: "By hand · TLA take rate — who decides, how they voted, what they hold (public node)"
+
+# 2026-12-13 (owner: "we want people to understand what is actually going on, who is benefiting and who is best positioned to
+# benefit"). Public node only, about 400 GETs paced 350 ms, read-only. Accounts are tags, never addresses or names.
+# Writes tla-take-rate/roles.json. BY HAND.
+on:
+  workflow_dispatch:
+    inputs:
+      daos:
+        description: 'DAO contracts besides the take recipient (comma-separated, up to two)'
+        required: false
+        default: 'terra1l0ny38guhwrzczesgvk2zwj7xcen63jzmpusjv9hemvua9vptcyqwqy7pl'
+permissions:
+  contents: write
+jobs:
+  roles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/take-rate
+            tla-take-rate
+            tla-whales/earning.json
+            member-data/participants/current.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: read (public node), then look the accounts up in this repo's own files
+        env:
+          DAOS: ${{ inputs.daos }}
+        run: node .github/scripts/take-rate/take-roles.mjs
+      - name: keep it
+        run: |
+          git config user.name "take-rate-roles" && git config user.email "bot@thealliancedao.com"
+          git add tla-take-rate/roles.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla take rate: who decides ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
