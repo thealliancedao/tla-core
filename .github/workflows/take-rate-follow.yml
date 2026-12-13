@@ -1,0 +1,57 @@
+name: "Archive · TLA take rate — what the account it was sent to did next"
+
+# 2026-12-13 (owner: "we can just run it in the public repo … all these things are being brought to light"). Some take LP was
+# sent by proposal to an account the proposals call the "Operations Wallet". This job takes that account from ONE public
+# transaction and reads its own transactions and what was paid to it. Accounts are kept as tags, never addresses.
+#
+# THE ARCHIVE NODE IS A COURTESY. One request at a time, 500 ms apart; each search first asks how many there are and is skipped
+# above 3,000; at most 160 requests; stops at the second 429 / 5xx, at 3 failures in a row, or after 25 minutes. It shares the
+# `archive-node` queue. BY HAND ONLY — never scheduled, never on push.
+on:
+  workflow_dispatch:
+    inputs:
+      start_tx:
+        description: 'A proposal execution on the trace that paid the account (64 hex)'
+        required: true
+      from_height:
+        description: 'Read from this block height on'
+        required: false
+        default: '15930000'
+      dry_run:
+        description: '1 = read and report, write nothing'
+        required: false
+        default: '0'
+permissions:
+  contents: write
+concurrency:
+  group: archive-node
+  cancel-in-progress: false
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/take-rate
+            tla-take-rate
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: read the account's transactions (paced)
+        env:
+          ARCHIVE_LCD: ${{ secrets.ARCHIVE_LCD }}
+          START_TX: ${{ inputs.start_tx }}
+          FROM_HEIGHT: ${{ inputs.from_height }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
+        run: node .github/scripts/take-rate/take-follow.mjs
+      - name: keep what was read
+        if: inputs.dry_run != '1'
+        run: |
+          git config user.name "take-rate-follow" && git config user.email "bot@thealliancedao.com"
+          git add tla-take-rate/follow.json.gz 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla take rate: what the account did next ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
