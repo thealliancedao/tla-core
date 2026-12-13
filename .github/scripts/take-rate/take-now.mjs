@@ -4,7 +4,7 @@
 // every LP token on the lists (cw20 balances and bank denoms), its coins, and whether it staked anything back.
 // About 110 paced GETs. Writes tla-take-rate/now.json; and when the round it is read in has no row yet in
 // tla-take-rate/counters.json, it adds one — so the weekly history goes on from here without the archive node.
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { fileURLToPath } from 'url';
 const core = process.env.CORE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const LCDS = (process.env.LCDS || 'https://terra-lcd.publicnode.com,https://phoenix-lcd.terra.dev').split(',');
 for (const k of Object.keys(process.env)) if (/^ARCHIVE_/.test(k) && process.env[k]) { console.error('an archive setting is present — this script reads public nodes only'); process.exit(1); }
@@ -35,9 +35,14 @@ async function main() {
   out.coins = Object.entries(bank).filter(([k]) => !assets.has(k) && !/\/uLP$/.test(k)).map(([k, v]) => ({ denom: k.slice(7), amount: v }));
   out.other_lp_tokens = Object.entries(bank).filter(([k]) => !assets.has(k) && /\/uLP$/.test(k)).map(([k, v]) => ({ denom: k.slice(7), amount: v }));
   for (const [b, addr] of Object.entries(BUCKETS)) { const r = await smart(addr, { all_staked_balances: { address: R } }); out.staked_back[b] = Array.isArray(r) ? r.length : null; }
+  // the titles of the proposals behind the kept trace transactions — each asked ONCE, then kept (public record; the title only, as the DAO wrote it)
+  let titles = 0; try { const tr = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(core, 'tla-take-rate/trace-txs.json.gz'))).toString('utf8')), f = path.join(core, 'tla-take-rate/trace-proposals.json'); let P; try { P = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { P = { schemaVersion: 1, module: null, proposals: {} }; }
+    if (tr.proposal_module && /^terra1[0-9a-z]{58}$/.test(tr.proposal_module)) { P.module = tr.proposal_module; const want = [...new Set(Object.values(tr.txs || {}).flatMap((x) => x.proposals || []))].filter((id) => /^\d+$/.test(id) && !P.proposals[id]).slice(0, 30);
+      for (const id of want) { const r = await smart(P.module, { proposal: { proposal_id: Number(id) } }); const pr = r && !r.__err && (r.proposal || r); if (pr && typeof pr.title === 'string') { P.proposals[id] = { title: pr.title.replace(/\s+/g, ' ').trim().slice(0, 200), status: typeof pr.status === 'string' ? pr.status : null }; titles++; } }
+      if (titles) fs.writeFileSync(f, JSON.stringify(P)); } } catch (e) { console.error('proposal titles not read: ' + e.message); }
   out.requests = requests;
   fs.mkdirSync(path.join(core, 'tla-take-rate'), { recursive: true }); fs.writeFileSync(path.join(core, 'tla-take-rate/now.json'), JSON.stringify(out));
   let folded = false; try { const f = path.join(core, 'tla-take-rate/counters.json'); const c = JSON.parse(fs.readFileSync(f, 'utf8')); folded = foldIntoCounters(c, out); if (folded) fs.writeFileSync(f, JSON.stringify(c)); } catch { }
-  console.log(JSON.stringify({ at: out.at, height: out.height, recipient: out.recipient, assets: assets.size, holdings: Object.keys(out.holdings).length, coins: out.coins.length, staked_back: out.staked_back, round: roundOf(out.at), added_to_weekly_counters: folded, requests }));
+  console.log(JSON.stringify({ at: out.at, height: out.height, recipient: out.recipient, assets: assets.size, holdings: Object.keys(out.holdings).length, coins: out.coins.length, staked_back: out.staked_back, round: roundOf(out.at), added_to_weekly_counters: folded, proposal_titles_read: titles, requests }));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e.message); process.exit(1); });

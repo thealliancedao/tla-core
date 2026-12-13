@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mock-take-derive.mjs — take-derive.mjs's own check. No network, made-up pools. Exits 1 on any miss.
-import assert from 'node:assert/strict'; import { derive, epochOf, countersToDaily, NOT_VALUED } from './take-derive.mjs';
+import assert from 'node:assert/strict'; import { traceSection, derive, epochOf, countersToDaily, NOT_VALUED } from './take-derive.mjs';
 let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exit(1); } };
 const LP = 'cw20:lp1', LP2 = 'cw20:lp2', LP3 = 'cw20:lp3', SINGLE = 'native:amp', day = '2025-01-07', E = epochOf(day);
 const tokens = { uluna: { symbol: 'LUNA', decimals: 6 }, usdc: { symbol: 'USDC.n', decimals: 6 }, odd: { symbol: 'ODD', decimals: 6 }, odd2: { symbol: 'ODD2', decimals: 6 }, amp: { symbol: 'ampX', decimals: 6 } };
@@ -21,4 +21,12 @@ ok('counters → what each round sent: the rise in `harvested` between two round
   assert.deepEqual(dd.assets, ['cw20:a', 'cw20:b', X]); assert.deepEqual(dd.days['2024-09-02'].take, { 'stable|0': '25', 'stable|1': '5', [`single|2`]: '9' }, 'sent before and during round 97'); assert.equal(dd.days['2024-09-09'], undefined, 'nothing sent in round 98'); assert.deepEqual(dd.days['2024-09-16'].take, { 'stable|0': '6' });
   assert.equal(dd.counter_fell, 2, 'a counter that fell (once at a round start, once at the closing read) is counted, never subtracted'); assert.equal(dd.lifetime_sent['stable|cw20:a'], '31'); assert.equal(dd.first_day, '2024-09-02'); assert.equal(dd.last_day, '2024-09-20');
   const out = derive({ daily: dd, epochs: {}, tokens: {}, prices: {} }); assert.equal(out.not_valued.length, 1); assert.equal(out.not_valued[0].units_sent, '9'); assert.ok(!out.pools.some((p) => p.key === X), 'the not-valued asset is in no dollar figure'); });
-console.log(`mock-take-derive: ${n}/8 ok`);
+ok('the trace: how each take LP left, in today\'s dollars, with the proposal — an account stays a tag', () => {
+  const A = 'cw20:lp1', B = 'native:lp2', P = 'terra1' + 'p'.repeat(58);
+  const nowDoc = { lp: [{ key: A, name: 'X-Y', status: 'moved out', sent_units: '100', sent_usd_today: 50 }, { key: B, name: 'Z (S)', status: 'moved out', sent_units: '10', sent_usd_today: 20 }, { key: 'cw20:lp3', name: 'K', status: 'kept', sent_units: '5', sent_usd_today: 5 }], not_valued: [] };
+  const store = { read: { transactions: 9 }, txs: { h1: { t: '2026-01-02T00:00:00Z', kind: 'take', proposals: ['7'], out: [[A, '60', P], [A, '40', P], [B, '10', 'account-abc123']], in: [['native:uluna', '2000000', P]], calls: [[P, 'withdraw_liquidity']] } } };
+  const tr = traceSection({ store, nowDoc, tokens: {}, prices: { LUNA: { '2026-01-01': 0.5 } }, proposals: { 7: { title: 'Move it' } } });
+  assert.equal(tr.txs.length, 1); assert.equal(tr.txs[0].title, 'Move it'); const [a, b] = tr.txs[0].sent; assert.equal(a.units, '100', 'two sends of one LP to one place are one row'); assert.equal(a.usd_today, 50); assert.equal(a.how, 'withdrawn through its pool'); assert.equal(a.pct_of_what_the_take_sent, 100);
+  assert.equal(b.how, 'sent to an account'); assert.equal(b.to, 'account-abc123'); assert.equal(tr.txs[0].received[0].name, 'LUNA'); assert.equal(tr.txs[0].received[0].usd_today, 1);
+  assert.deepEqual(tr.moved_pools, { on_the_tab: 2, with_the_transaction_found: 2, usd_today: 70, usd_today_found: 70 }); assert.equal(tr.by_how.find((h) => h.how === 'sent to an account').accounts, 1); assert.equal(nowDoc.lp[0].left[0].proposal, '7'); assert.equal(nowDoc.lp[2].left, undefined); });
+console.log(`mock-take-derive: ${n}/9 ok`);

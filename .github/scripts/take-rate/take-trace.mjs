@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// take-trace.mjs 1.0.1 (2026-12-13) — what the take-rate recipient did with what it received.
+// take-trace.mjs 1.1.0 (2026-12-13) — what the take-rate recipient did with what it received.
 // The Take Rate tab says of 22 pools "moved out": the LP the take sent is no longer held there. That is read from balances. This
 // job reads the transactions behind it: every transaction in which the recipient contract itself acted (a DAO acts only when a
 // passed proposal is executed), and from each one what left the recipient, what came in, and which contracts were called.
@@ -11,8 +11,14 @@
 // paged through; at most LIMIT requests a run (default 80, ceiling 200); it stops at the second 429 / 5xx (after one 30 s wait),
 // at 3 failures in a row, or after MAX_MINUTES (default 20). No retry loop: a re-run continues from the pages already kept.
 // The node's address is never printed. Memos are never read or stored; the wallet that pressed "execute" is not stored.
+// WHAT IS KEPT (1.1.0): only the transactions that move the take — (a) a token the take rate sent leaves the recipient,
+// (b) liquidity is added and LP tokens on the take list arrive, (c) a swap on its own, (d) a token that came out of an earlier
+// withdrawal of take LP (LUNA aside — it cannot be told apart from the contract's other LUNA) is sent on. Every other
+// transaction of the contract is read and dropped. An account (not a contract) is kept as `account-<6 hex>` — the same account
+// gets the same tag, its address is not stored; contracts are kept in full.
 // Writes tla-take-rate/trace-txs.json.gz.
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath } from 'url';
+import crypto from 'crypto';
 import { eventsOf } from './take-history.mjs';
 const core = process.env.CORE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const ARCHIVE = String(process.env.ARCHIVE_LCD || '').replace(/\/+$/, '');
@@ -45,13 +51,31 @@ export function parseTrace(tr, R) {
   return { t: tr.timestamp, h: Number(tr.height), transfer_keys: tk, ok: Number(tr.code || 0) === 0, proposals: [...props], out, in: inn, calls, msgs };
 }
 
-const PARSER = 2;
+const PARSER = 3;
+const HOOKS = new Set(['execute', 'execute_proposal_hook', 'execute_proposal_completed_hook']);
+export const tag = (w) => (typeof w === 'string' && /^terra1[0-9a-z]{38}$/.test(w) ? 'account-' + crypto.createHash('sha256').update(w).digest('hex').slice(0, 6) : w);
+/** which parsed transactions move the take, and as what — `kept` are the ones already kept (oldest first matters: what came out of a withdrawal is followed afterwards) */
+export function narrow(parsed, takeKeys, kept = {}) {
+  const out = { ...kept }, proceeds = new Set(); const acts = (x) => x.calls.map((c) => c[1]).filter((a) => !HOOKS.has(a));
+  const learn = (x) => { if (x.kind === 'take' && x.calls.some((c) => c[1] === 'withdraw_liquidity')) for (const r of x.in) if (r[0] !== 'native:uluna' && !takeKeys.has(r[0])) proceeds.add(r[0]); };
+  const all = [...Object.entries(out).map(([h, x]) => [h, x, true]), ...Object.entries(parsed).filter(([h]) => !out[h]).map(([h, x]) => [h, x, false])].sort((a, b) => (a[1].t < b[1].t ? -1 : a[1].t > b[1].t ? 1 : 0));
+  for (const [h, x, had] of all) { if (had) { learn(x); continue; } if (!x.ok) continue; const a = acts(x); let kind = null;
+    if (x.out.some((r) => takeKeys.has(r[0]))) kind = 'take';
+    else if (a.includes('provide_liquidity') && x.in.some((r) => takeKeys.has(r[0]))) kind = 'liquidity added';
+    else if (a.length && a.every((k) => k === 'swap')) kind = 'swap';
+    else if (x.out.some((r) => proceeds.has(r[0]))) kind = 'sent on';
+    if (!kind) continue;
+    const y = { t: x.t, h: x.h, kind, proposals: x.proposals, out: x.out.map((r) => [r[0], r[1], tag(r[2])]), in: x.in.map((r) => [r[0], r[1], tag(r[2])]), calls: x.calls.filter((c) => !HOOKS.has(c[1])) }; out[h] = y; learn(y); }
+  return out;
+}
 const load = () => { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(core, OUT))).toString('utf8')); } catch { return { schemaVersion: 1, recipient: null, total: null, pages_done: [], page_size: PAGE, txs: {} }; } };
 async function get(url) { const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'tla-take-trace/1.0' }, signal: AbortSignal.timeout(60000) }); const text = await r.text(); let j = null; try { j = JSON.parse(text); } catch { } return { status: r.status, j }; }
 
 async function main() {
   if (!ARCHIVE) throw new Error('ARCHIVE_LCD is not set');
   const R = JSON.parse(fs.readFileSync(path.join(core, 'tla-take-rate/current.json'), 'utf8')).now.recipient.address; if (!/^terra1[0-9a-z]{58}$/.test(R)) throw new Error('the recipient on record is not a contract address');
+  const cur = JSON.parse(fs.readFileSync(path.join(core, 'tla-take-rate/current.json'), 'utf8')), takeKeys = new Set([...(cur.now.lp || []), ...(cur.now.not_valued || [])].map((x) => x.key).filter(Boolean)); if (takeKeys.size < 20) throw new Error('the take list on record is too short to trust');
+  const parsed = {};
   let store = load(); if (store.recipient !== R || store.page_size !== PAGE || store.parser !== PARSER) store = { schemaVersion: 1, parser: PARSER, recipient: R, total: null, pages_done: [], page_size: PAGE, txs: {} };
   const stats = { requests: 0, failed: 0, pages_read: 0, stopped: null }; const cond = `wasm._contract_address='${R}'`;
   let dialect = null, total = null, waited = false, streak = 0;
@@ -71,9 +95,12 @@ async function main() {
   for (let p = 1; p <= pages; p++) { if (store.pages_done.includes(p) && p < pages) continue; if (streak >= 3) { stats.stopped = '3 failures in a row — stopped'; break; }
     const r = await ask(`${ARCHIVE}/cosmos/tx/v1beta1/txs?${dialect}=${encodeURIComponent(cond)}&order_by=ORDER_BY_ASC&page=${p}&limit=${PAGE}`); if (!r) break; if (r.status !== 200 || !r.j) continue;
     const list = r.j.tx_responses || []; if (!list.length) { stats.stopped = `page ${p} came back empty — stopped`; break; }
-    for (const tr of list) store.txs[tr.txhash] = parseTrace(tr, R); stats.pages_read++; if (!store.pages_done.includes(p) && list.length === PAGE) store.pages_done.push(p); }
-  const have = Object.keys(store.txs).length, ts = Object.values(store.txs).map((x) => x.t).sort();
-  console.log(JSON.stringify({ stats, kept: have, of: total, first: ts[0] || null, last: ts[ts.length - 1] || null, with_something_leaving: Object.values(store.txs).filter((x) => x.out.length).length, with_something_arriving: Object.values(store.txs).filter((x) => x.in.length).length, transfer_key_orders: [...new Set(Object.values(store.txs).map((x) => x.transfer_keys))].slice(0, 6) }, null, 1));
+    for (const tr of list) parsed[tr.txhash] = parseTrace(tr, R); stats.pages_read++; if (!store.pages_done.includes(p) && list.length === PAGE) store.pages_done.push(p); }
+  const orders = [...new Set(Object.values(parsed).map((x) => x.transfer_keys))].slice(0, 6), pts = Object.values(parsed).map((x) => x.t).sort();
+  { const c = {}; for (const x of Object.values(parsed)) for (const m of x.msgs || []) if (m[0] && m[1] === 'execute') c[m[0]] = (c[m[0]] || 0) + 1; const top = Object.entries(c).sort((p, q) => q[1] - p[1])[0]; if (top) store.proposal_module = top[0]; }
+  store.txs = narrow(parsed, takeKeys, store.txs); store.read = { transactions: Math.max(store.read ? store.read.transactions : 0, Object.keys(parsed).length), first: [store.read && store.read.first, pts[0]].filter(Boolean).sort()[0] || null, last: [store.read && store.read.last, pts[pts.length - 1]].filter(Boolean).sort().pop() || null };
+  const have = Object.keys(store.txs).length, ts = Object.values(store.txs).map((x) => x.t).sort(), kinds = {}; for (const x of Object.values(store.txs)) kinds[x.kind] = (kinds[x.kind] || 0) + 1;
+  console.log(JSON.stringify({ stats, read_this_run: Object.keys(parsed).length, of: total, kept_as_moving_the_take: have, kinds, first: ts[0] || null, last: ts[ts.length - 1] || null, transfer_key_orders: orders }, null, 1));
   if (DRY) { console.log('dry run — nothing written'); return; }
   store.readAt = new Date().toISOString(); fs.mkdirSync(path.join(core, 'tla-take-rate'), { recursive: true }); fs.writeFileSync(path.join(core, OUT), zlib.gzipSync(Buffer.from(JSON.stringify(store)), { level: 9 }));
 }

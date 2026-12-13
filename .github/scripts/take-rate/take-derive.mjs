@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// take-derive.mjs 1.1.0 (2026-12-13) — NO NETWORK. 1.1.0: the amounts come from the staking contracts' own counters at each round
+// take-derive.mjs 1.2.0 (2026-12-13) — NO NETWORK. 1.1.0: the amounts come from the staking contracts' own counters at each round
 // start (tla-take-rate/counters.json — exact), not from adding up transactions (the weekly record holds under half of them; the
 // transactions are kept as a sample: where the take was sent, and a cross-check).
 // take-derive.mjs 1.0.0 (2026-12-13) — NO NETWORK. The take rate as people can read it: what was taken, in the tokens inside each
@@ -14,7 +14,7 @@
 // it is counted in tokens and listed under `unpriced`. ONE exception, kept apart: in a two-token pool where one side has a price
 // and the other does not, the other side is counted as worth the same as the priced side (what a pool holds in balance) — under
 // `usd_implied`, never mixed into `usd_on_the_day`. Writes tla-take-rate/current.json.
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { fileURLToPath } from 'url';
 const core = process.env.CORE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const rd = (rel) => JSON.parse(fs.readFileSync(path.join(core, rel), 'utf8'));
 const bare = (d) => String(d || '').replace(/^(cw20|native):/, '');
@@ -96,6 +96,36 @@ export function nowSection({ now, lifetimeSent, snapshot, tokens, prices, names 
 }
 const r0 = (x) => Math.round(x);
 
+/** What the recipient did with it — from tla-take-rate/trace-txs.json.gz (the recipient's own transactions that move the take).
+ *  `nowDoc` = the section above. A row's dollars are today's: the pool's value per LP token now × the units moved. */
+export function traceSection({ store, nowDoc, tokens, prices, proposals = {} }) {
+  const tok = (a) => { const d = bare(a); return tokens[d] || (d === 'uluna' ? { symbol: 'LUNA', decimals: 6 } : null); };
+  const latest = (sym) => { const s = prices[sym]; if (!s) return null; const k = Object.keys(s).sort().pop(); return k ? Number(s[k]) : null; };
+  const lp = Object.fromEntries((nowDoc.lp || []).map((x) => [x.key, x])), nv = Object.fromEntries((nowDoc.not_valued || []).map((x) => [x.key, x])), onList = (a) => !!(lp[a] || nv[a]);
+  const short = (w) => (/^account-/.test(String(w)) ? w : /^terra1/.test(String(w)) ? String(w).slice(0, 9) + '…' + String(w).slice(-5) : w || null), kindOf = (w) => (/^account-/.test(String(w)) ? 'account' : /^terra1/.test(String(w)) ? 'contract' : w);
+  const row = (a, units) => { const L = lp[a], t = tok(a), n = Number(units);
+    if (L) return { key: a, name: L.name, is_take_lp: true, units: String(units), usd_today: Number(L.sent_units) > 0 ? r2(n * L.sent_usd_today / Number(L.sent_units)) : null, pct_of_what_the_take_sent: Number(L.sent_units) > 0 ? r2(n / Number(L.sent_units) * 100) : null };
+    if (nv[a]) return { key: a, name: nv[a].name || (t && t.symbol) || null, is_take_lp: true, units: String(units), amount: t ? r2(n / 10 ** t.decimals) : undefined, usd_today: null, pct_of_what_the_take_sent: null };
+    const px = t && latest(t.symbol); return t ? { name: t.symbol, amount: r2(n / 10 ** t.decimals), usd_today: px != null ? r2(n / 10 ** t.decimals * px) : null } : { name: bare(a).length > 24 ? bare(a).slice(0, 12) + '…' + bare(a).slice(-6) : bare(a), units: String(units), usd_today: null }; };
+  const fold = (rows) => { const m = new Map(); for (const [a, amt, w] of rows) { const k = a + '|' + w; m.set(k, [a, (m.get(k) ? m.get(k)[1] : 0n) + BigInt(amt), w]); } return [...m.values()]; };
+  const txs = [], perPool = {}, how = {};
+  for (const [hash, x] of Object.entries(store.txs || {}).sort((p, q) => (p[1].t < q[1].t ? -1 : 1))) { const withdraws = new Set(x.calls.filter((c) => c[1] === 'withdraw_liquidity').map((c) => c[0])), hasW = withdraws.size > 0;
+    const sent = fold(x.out).map(([a, u, w]) => { const r = row(a, u), k = kindOf(w); r.to = short(w); r.to_kind = k;
+      if (r.is_take_lp) { r.how = k === 'account' ? 'sent to an account' : k === 'burned' ? 'burned' : hasW ? 'withdrawn through its pool' : 'sent to a contract';
+        (perPool[a] ??= []).push({ day: x.t.slice(0, 10), proposal: x.proposals[0] || null, how: r.how, to: r.to, pct_of_what_the_take_sent: r.pct_of_what_the_take_sent });
+        const H = (how[r.how] ??= { how: r.how, assets: new Set(), usd_today: 0, not_valued: new Set(), to: new Set() }); H.assets.add(a); if (r.usd_today != null) H.usd_today += r.usd_today; else H.not_valued.add(r.name || a); if (k === 'account') H.to.add(r.to); }
+      return r; });
+    const received = fold(x.in).map(([a, u, w]) => { const r = row(a, u); r.from = short(w); return r; });
+    txs.push({ day: x.t.slice(0, 10), proposal: x.proposals[0] || null, title: (proposals[x.proposals[0]] || {}).title || null, tx: hash, kind: x.kind, calls: [...new Set(x.calls.map((c) => c[1]))], sent, received }); }
+  for (const L of nowDoc.lp || []) if (perPool[L.key]) L.left = perPool[L.key];
+  const moved = (nowDoc.lp || []).filter((x) => x.status === 'moved out' || x.status === 'part moved'), seen = moved.filter((x) => x.left);
+  return { read: store.read || null, read_at: store.readAt || null, transactions_kept: txs.length,
+    by_how: Object.values(how).map((h) => ({ how: h.how, assets: h.assets.size, usd_today: r2(h.usd_today), not_valued: [...h.not_valued], accounts: h.to.size || undefined })).sort((p, q) => q.usd_today - p.usd_today),
+    moved_pools: { on_the_tab: moved.length, with_the_transaction_found: seen.length, usd_today: r2(moved.reduce((t, x) => t + x.sent_usd_today, 0)), usd_today_found: r2(seen.reduce((t, x) => t + x.sent_usd_today, 0)) },
+    txs,
+    note: 'Every transaction in which the recipient contract itself acted was read (a DAO acts only when a passed proposal is executed); kept are the ones that move the take: a token the take sent leaving, liquidity being added, a swap, or a token released by an earlier withdrawal being sent on. LUNA released by a withdrawal is not followed further — it cannot be told apart from the contract\'s other LUNA. An account is shown as a tag (the same account, the same tag), not its address; the proposal number is the public record. Dollars are today\'s. The record does not say who an account belongs to or what it did next.' };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const counters = rd('tla-take-rate/counters.json'), epochs = {}, tokens = {}, prices = {}, names = {};
   let last = null, probe = null, now = null; try { now = rd('tla-take-rate/now.json'); last = { day: String(now.at).slice(0, 10), harvested: {}, taken: {} }; for (const [b, rows] of Object.entries(now.counters)) for (const [k, v] of Object.entries(rows)) { last.taken[`${b}|${k}`] = v[0]; last.harvested[`${b}|${k}`] = v[1]; } probe = { block_time: now.at }; } catch { }
@@ -110,6 +140,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try { const tx = rd('tla-take-rate/daily.json'); let a = 0n, b = 0n; for (const [k, v] of Object.entries(daily.lifetime_sent)) { b += 0n; } const cover = []; for (const [k, v] of Object.entries(daily.lifetime_sent)) { const t = BigInt(tx.lifetime[k] || 0), w = BigInt(v); if (w > 0n) cover.push(Number((t * 10000n) / w) / 100); }
     cover.sort((x, y) => x - y); doc.sampled_transactions = { transactions: tx.txs, first_day: tx.first_day, last_day: tx.last_day, sent_to: tx.recipients, median_pct_of_the_counters_they_add_up_to: cover.length ? cover[Math.floor(cover.length / 2)] : null, note: 'the weekly record holds a part of the distribution transactions (the keeper distributes every four hours); every one of them sent the take to the address(es) in sent_to' }; } catch { }
   if (now) try { doc.now = nowSection({ now, lifetimeSent: daily.lifetime_sent, snapshot: rd('member-data/tla-snapshot/current.json'), tokens, prices, names }); } catch (e) { doc.now = null; console.error('now section not built: ' + e.message); }
+  if (doc.now) try { const store = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(core, 'tla-take-rate/trace-txs.json.gz'))).toString('utf8')); let proposals = {}; try { proposals = rd('tla-take-rate/trace-proposals.json').proposals || {}; } catch { } doc.trace = traceSection({ store, nowDoc: doc.now, tokens, prices, proposals }); } catch (e) { doc.trace = null; if (fs.existsSync(path.join(core, 'tla-take-rate/trace-txs.json.gz'))) console.error('trace section not built: ' + e.message); }
   fs.writeFileSync(path.join(core, 'tla-take-rate/current.json'), JSON.stringify(doc));
   console.log(JSON.stringify({ first: doc.first_day, last: doc.last_day, rounds: doc.rounds, counter_fell: doc.counter_fell, totals: doc.totals, months: doc.months.map((m) => [m.m, Math.round(m.usd_all), Math.round(m.usd_implied)]), top_tokens: doc.tokens.slice(0, 12).map((t) => [t.symbol, t.amount, t.usd_on_the_day, t.usd_implied]), top_pools: doc.pools.slice(0, 10).map((p) => [p.name, p.bucket, p.usd_on_the_day, p.usd_implied]), unpriced: doc.unpriced.slice(0, 10), sampled: doc.sampled_transactions, now: doc.now && Object.assign({}, doc.now, { lp: doc.now.lp.slice(0, 8), coins: doc.now.coins.slice(0, 8), not_valued: doc.now.not_valued.length }) }, null, 0));
 }

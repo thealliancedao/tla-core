@@ -1,5 +1,5 @@
 // mock-take-trace.mjs — the trace parser on made-up transactions (no network).
-import { parseTrace, chunks } from './take-trace.mjs';
+import { parseTrace, chunks, narrow, tag } from './take-trace.mjs';
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + (x !== undefined ? ' → ' + JSON.stringify(x).slice(0, 300) : '')); } };
 const R = 'terra1' + 'r'.repeat(58), LP = 'terra1' + 'l'.repeat(58), PAIR = 'terra1' + 'p'.repeat(58), PROP = 'terra1' + 'q'.repeat(58), W = 'terra1' + 'w'.repeat(38);
 const A = (o) => Object.entries(o).map(([key, value]) => ({ key, value }));
@@ -17,4 +17,12 @@ ok('chunks: a new chunk at every start key', chunks([['a', 1], ['b', 2], ['a', 3
 { const q = JSON.parse(JSON.stringify(joined)); q.logs[0].events[1].attributes = [...A({ sender: PAIR, recipient: R, amount: '900uluna' }), ...A({ sender: R, recipient: W, amount: '100uluna' })]; const z = parseTrace(q, R);
   ok('bank transfers are read whatever order the node gives sender and recipient in', z.in.length === 1 && z.in[0][2] === PAIR && z.out.some((x) => x[0] === 'native:uluna' && x[1] === '100' && x[2] === W), z); }
 const failed = parseTrace({ timestamp: 't', height: '1', code: 5, events: [] }, R); ok('a failed transaction is marked', failed.ok === false && failed.out.length === 0);
+{ const X = 'native:ibc/ABC', mk = (t, o) => Object.assign({ t, h: 1, ok: true, proposals: ['1'], out: [], in: [], calls: [] }, o);
+  const P = { a: mk('2025-01-01', { out: [['cw20:' + LP, '5', PAIR]], in: [['native:uluna', '9', PAIR], [X, '4', PAIR]], calls: [[PAIR, 'withdraw_liquidity'], [R, 'execute_proposal_hook']] }),
+    b: mk('2025-01-02', { out: [['native:uluna', '100', W]] }), c: mk('2025-01-03', { out: [[X, '4', W]] }), d: mk('2024-12-01', { out: [[X, '1', W]] }),
+    e: mk('2025-01-04', { in: [['cw20:' + LP, '7', 'minted']], calls: [[PAIR, 'provide_liquidity']] }), f: mk('2025-01-05', { calls: [[PAIR, 'swap']], out: [[X, '1', PAIR]] }), g: mk('2025-01-06', { ok: false, out: [['cw20:' + LP, '5', W]] }) };
+  const N = narrow(P, new Set(['cw20:' + LP]));
+  ok('kept: the take LP leaving, what came out of it sent on (afterwards only), liquidity added, a swap — and nothing else', N.a.kind === 'take' && N.c.kind === 'sent on' && N.e.kind === 'liquidity added' && N.f.kind === 'swap' && !N.b && !N.d && !N.g, Object.fromEntries(Object.entries(N).map(([k, v]) => [k, v.kind])));
+  ok('an account is kept as a tag, the same tag each time, never its address; a contract in full; the hooks are dropped', N.c.out[0][2] === tag(W) && /^account-[0-9a-f]{6}$/.test(tag(W)) && !JSON.stringify(N).includes(W) && N.a.out[0][2] === PAIR && N.a.calls.length === 1);
+  const again = narrow({ c: P.c }, new Set(['cw20:' + LP]), { a: N.a }); ok('a later run still follows what an earlier kept withdrawal released', again.c && again.c.kind === 'sent on'); }
 console.log(`\n=== mock take-trace: ${pass} passed · ${fail} failed ===`); process.exit(fail ? 1 : 0);
