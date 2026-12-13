@@ -1,5 +1,24 @@
 # Help Page Changelog
 
+## v1.30.0 — 2026-12-13 — "how much has the take rate collected?", "where does it go?"
+
+- **Tool `take_rate` 1.0.0** (`lib/take-rate-tool.js`), reading the file the Take Rate tab renders
+  (`tla-take-rate/current.json`). Actions: `overview` (sent since Sept 2024 with its priced and implied parts, by bucket, the
+  recent monthly average and the highest month, today's pace, accrued, everything sent at today's prices, what the recipient
+  holds, where it goes), `months` (`year` = one year), `pools` (`pool` = one), `tokens`, `holdings`.
+- **Rule 23:** always say which dollars (valued on the day, or at today's prices); the total is a floor and says what is left
+  out; "moved out" means the LP is no longer held in that pool, **not** that it was sold; the recipient is named as the chain
+  names it; no verdict on whether the rate or its use is right.
+- **Gate:** `gate-take-rate-tool.mjs` 12/12 on the real file; `gate-tla-whales-tool.mjs` 53/53.
+
+## v1.29.0 — 2026-12-13 — "how are the whales benefiting?"
+
+- **Tool `tla_whales` 1.4.0:** `then_now` adds `what_staying_is_worth` (LUNA a week earned by those that stayed, added, cut,
+  left or are new — on the first read and now) and `largest_earners_now` (from `tla-whales/earning.json`), shown as the page
+  shows accounts. In LUNA, an estimate from shares before the take rate — not a record of claims.
+- **Rule 22 additions:** earning more because others left is stated as arithmetic, never as intent; no owner is guessed.
+- **Gate:** `gate-tla-whales-tool.mjs` 53/53 on the real files (4 new).
+
 ## v1.28.0 — 2026-12-13 — "how much has left TLA?", "why did the APR jump?"
 
 - **Tool `tla_whales` 1.3.0, action `then_now`:** the same file the Whales page's Leaving & staying view renders
