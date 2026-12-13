@@ -8,6 +8,10 @@ on:
       contracts:
         description: 'Up to four contract addresses, comma-separated'
         required: true
+      lp_holders:
+        description: 'Of those, the ones whose LP tokens and TLA stakes are also read (about 90 more GETs each)'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -20,6 +24,8 @@ jobs:
           sparse-checkout: |
             .github/scripts/take-rate
             docs/fixtures/2026-12-13
+            catalog/snapshots/current.json
+            tla-take-rate/now.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
@@ -27,6 +33,7 @@ jobs:
       - name: read (public node)
         env:
           CONTRACTS: ${{ inputs.contracts }}
+          LP_HOLDERS: ${{ inputs.lp_holders }}
         run: node .github/scripts/take-rate/take-who.mjs
       - name: keep it
         run: |
