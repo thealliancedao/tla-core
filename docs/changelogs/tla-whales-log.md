@@ -1,5 +1,28 @@
 # TLA Whales Changelog
 
+## tla-whales.html 1.3.0 · then-now 1.0.0 — 2026-12-13 — Leaving & staying: liquidity that left, the reward rate beside it, who is still there
+- **Asked in public (13 Dec):** "can we get stats on this? how has the apr jumped …". The owner: "can we add something to TLA stats
+  for this". This is the neutral answer: counts and sums for every pool and every account the same way. The view names no account
+  and gives no reason for anyone's move.
+- **A fourth view on the Whales page** (`?view=flow`): what is staked now; one sentence with what was staked 30 or 90 days ago and
+  the change **split into liquidity taken out, prices, pools off the reward list**; the reward rate then and now; rewards a week;
+  how many accounts left, cut, stayed about the same, added or are new since the first whales read (27 Nov); two small charts
+  (staked — as valued each day and the same LP at today's prices; the reward rate); every pool with LP staked change (in LP tokens,
+  so a price move is not shown as liquidity leaving), rate then → now, accounts then → now, the largest account's share and its
+  rewards a week; concentration (largest 1 · 5 · 10) of the stake and of the weekly rewards; staked value by verified label.
+- **New file `tla-whales/then-now.json`**, built once a day by a second step of the whales workflow with **no network**
+  (`.github/scripts/tla-whales/then-now.mjs`): today's whales read beside the stored pool history `dex-data/eris-apr/daily`
+  (2 Aug 2026 →). It keeps its own memory in `tla-whales/history.json` (one row a day; a per-account picture every 7 days — the
+  first is kept for good, then the newest 13). Backfilled from the 15 stored reads since 27 Nov.
+- **Rules in the builder:** price + liquidity + joined − dropped must equal the change or nothing is written; a pool/day more than
+  4× off its own usual price, or worth more than 10× its own usual value, is revalued and counted (16 pool-days: the Astroport
+  pool size of 8 Dec, xASTRO's misread amounts in late Sept and Oct); a day that read under half the usual pools is not compared.
+- **First read (13 Dec):** $496,567 staked, reward rate 104%; 30 days earlier $1,317,890 and 46%. Of the −$821K: liquidity
+  −$605K, prices −$155K, pools off the list −$68K, joined +$6K. Rewards a week −14% while staked −62%. Since 27 Nov: 16 accounts
+  left, 26 cut, 103 about the same, 3 added, 7 new.
+- **Checks:** `mock-then-now.mjs` 6/6 (planted bad pool size, dropped and joined pools, accounts that leave / cut / add);
+  page gate 113/113 on the real files (17 new, incl. a planted rate and the file missing).
+
 ## tla-whales.html 1.2.0 · reader tla-whales 1.2.0 — 2026-11-27 — what each account did lately, how often it acts, its value over a year; a daily read
 - **The owner:** "shows if they are building liquidity and or selling the rewards … if they are bot" and, tonight, "just want to
   get the whale page done with and working — if you feel good about it let's just do it."
