@@ -1,5 +1,28 @@
 # Contract Watch Changelog
 
+## contract-watch.html 1.5.0 · tla-status 1.0.0 — 2026-12-13 — Where TLA stands
+- **Why now:** on 13 Dec Eris Protocol announced it is decommissioning TLA, and two proposals to do it opened in the DAO that
+  owns the address book, while Terra proposal 4866 (hand the address book to the Stewardship, return 13 contracts to earlier
+  code) is in its voting period. The owner: "yes please" — a card people can read while both are open.
+- **The card, at the top of Contract Watch** (from `contract-watch/tla-status.json`): whether the vote locks are decommissioned;
+  who owns the address book; who can upgrade how many contracts; the owning DAO's rule (members' weights, weight needed, whether
+  anything passes without the largest member); each open proposal there — what each message would do in words, yes so far
+  against the weight needed, who has not voted, whether it passes if they do, when it expires; Terra's proposals about TLA with
+  votes cast, turnout and the quorum; folded: every role holder and each contract's code, the code 4866 would return it to, and
+  its upgrade admin.
+- **The read** (`.github/scripts/tla-status/tla-status.mjs`): public node only, about 30–70 GETs paced 350 ms. Runs in the
+  daily whales workflow and by hand (`tla-status.yml`) when it should be fresher than a day.
+- **As read 13 Dec 19:43 UTC:** locks not decommissioned. The address book is owned by "ERIS Community Admin Multi-Sig": four
+  members with weights 60, 10, 10, 10; a proposal needs 72 of 90, so nothing passes without the weight-60 member. Its proposal
+  #8 (decommission the vote locks) has 30 yes and #9 (end incentives for every LP, repoint BURN_RECIPIENT) has 20 yes and 10
+  abstain; the weight-60 member has voted on neither; both expire 20 Dec about 01:00 UTC. Terra 4866: 99.9% yes at 8% turnout
+  (quorum 30%), voting ends 19 Dec 20:58 UTC. Upgrade admin of 11 of 12 contracts: the Stewardship (since Terra 4863).
+- **Limits, said on the card:** what a proposal would do is given as its messages read — not tested. A voting account is a tag,
+  never an address or a name. No verdict.
+- **Checks:** `gate-contract-status.mjs` 13/13 on the real file (incl. no file → no card and the page still loads; the
+  decommissioned state; chain text shown as text). The page's main gate has the same failures before and after this change
+  (its expectations have drifted from the record since November) — not fixed here. Seen locally at desktop and phone width.
+
 ## contract-watch.html 1.4.2 · contract-watch-alerts 1.0.0 — 2026-11-26 — the older marked changes are linked; the home page gets a Contracts tab
 - **The owner:** "I thought you said 4 in total — why do I only see 2?" The box at the top of the page counts the last 30 days
   (the two changes of 24 Nov). The two older marked changes (1 Oct 2025, 8 Oct 2024) were in the list but the box did not say so
