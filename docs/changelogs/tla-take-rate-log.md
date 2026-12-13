@@ -1,5 +1,23 @@
 # TLA Take Rate Changelog
 
+## tla-take-rate.html 1.2.0 · take-follow 1.0.0 · take-derive 1.3.0 — 2026-12-13 — what the account it was sent to did next
+- **The owner:** "we can just run it in the public repo … all these things are being brought to light."
+- **How:** `take-rate-follow.yml` (archive, by hand) takes the account from one public proposal execution and reads its own
+  transactions from June 2025: 9 requests, none failed, 103 transactions. No address is an input or written; accounts are tags.
+- **The account** is the one the proposals' titles call the "Operations Wallet". It received tokens from the take recipient 7
+  times (6 Jun 2025 → 10 Dec 2026), about $71K at today's prices.
+- **Sent back to the take recipient: about $32K today** — 16,118 USDC.inj, 5,821 USDt, 783 EURe, 210 SOLID and 333,000 LUNA on
+  23 and 28 Nov 2026, after withdrawing the Skeleton Swap LP it had been sent and swapping USDC.n for USDC.inj 1:1.
+- **Bridged out of Terra: at most about $32K today** — 0.27 WBTC.axl (Axelar), up to 0.21 WBTC.osmo (Osmosis), 1.77 wstETH
+  (Neutron), 2,398 USDC.n (Noble), LUNA (Osmosis, Neutron). What happens on another chain is not in this record.
+- **Received and not moved since:** 10 Dec 2026, about $8.6K (ampCAPA, a wBNB LP, wBNB).
+- **"At most":** the account holds tokens from other sources too. Each move is counted as the take's first, so the sums are a
+  ceiling, and a row says so where the move was larger than the take can explain.
+- **xASTRO corrected:** the "account" it went to is the chain's IBC transfer module (its address is the bech32 of
+  sha256("transfer")[:20]) — the xASTRO was bridged out, as the proposal titles say, not paid to an account. The tab now shows
+  it as "bridged out of Terra".
+- **Checks:** `mock-take-derive.mjs` 10/10 · page gate 38/38 on the real file (5 new). Seen locally at desktop and phone width.
+
 ## tla-take-rate.html 1.1.0 · take-trace 1.1.0 · take-derive 1.2.0 — 2026-12-13 — what the recipient did with what left
 - **The owner:** "next step please" — the tab said 22 pools were "moved out" from balances alone. This reads the transactions.
 - **How:** a DAO contract moves tokens only when a passed proposal is executed. One paged search on the archive node for every

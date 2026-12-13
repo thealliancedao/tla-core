@@ -1,5 +1,13 @@
 # Help Page Changelog
 
+## v1.32.0 — 2026-12-13 — "what did the Operations Wallet do with it?"
+
+- **Tool `take_rate` 1.2.0:** `moved` also returns what the account the take was sent to received, sent back to the take
+  recipient, bridged out of Terra, and has not moved yet.
+- **Rule 23 addition:** the sums are the most that can have come from the take; "bridged out" is not "sold" or "kept"; other
+  chains are not in the record; xASTRO left Terra over the IBC bridge.
+- **Gate:** `gate-take-rate-tool.mjs` 17/17; `gate-tla-whales-tool.mjs` 53/53.
+
 ## v1.31.0 — 2026-12-13 — "where did the take go?", "what happened to the Noble pools?"
 
 - **Tool `take_rate` 1.1.0, action `moved`** (`proposal` = one): the trace the Take Rate tab shows — each transaction that moves
