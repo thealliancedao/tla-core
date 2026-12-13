@@ -1,0 +1,37 @@
+name: "One-off · TLA take rate — which DAO is this contract (public node)"
+
+# 2026-12-13 (owner: "yes please" — identify the DAO contract some WBTC from the take ended in). Public node only, about 12 GETs,
+# read-only. BY HAND. Writes docs/fixtures/<day>/take-who.json.
+on:
+  workflow_dispatch:
+    inputs:
+      contracts:
+        description: 'Up to four contract addresses, comma-separated'
+        required: true
+permissions:
+  contents: write
+jobs:
+  who:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/take-rate
+            docs/fixtures/2026-12-13
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: read (public node)
+        env:
+          CONTRACTS: ${{ inputs.contracts }}
+        run: node .github/scripts/take-rate/take-who.mjs
+      - name: keep it
+        run: |
+          git config user.name "take-rate-who" && git config user.email "bot@thealliancedao.com"
+          git add docs/fixtures
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "take rate: which DAO is this contract ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
