@@ -1,0 +1,36 @@
+name: "By hand · Where TLA stands (public node)"
+
+# 2026-12-13 (owner: "yes please"). The same read the daily whales workflow runs, for when it should be fresher than a day:
+# who owns the address book and holds each role, each contract's code and upgrade admin, whether the vote locks are
+# decommissioned, the open proposals of the DAO that owns the address book, and Terra's proposals about TLA with their tally.
+# Public node only, about 70 GETs paced 350 ms, read-only. Writes contract-watch/tla-status.json. BY HAND.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: tla-status
+  cancel-in-progress: false
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/tla-status
+            contract-watch/tla-status.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: read (public node)
+        run: node .github/scripts/tla-status/tla-status.mjs
+      - name: keep it
+        run: |
+          git config user.name "tla-status" && git config user.email "bot@thealliancedao.com"
+          git add contract-watch/tla-status.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla status ($(date -u +%Y-%m-%dT%H:%MZ))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1

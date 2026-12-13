@@ -58,6 +58,8 @@ jobs:
             price-history/series
             tla-take-rate
             .github/scripts/take-rate
+            .github/scripts/tla-status
+            contract-watch/tla-status.json
             tla-whales
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
@@ -92,4 +94,13 @@ jobs:
           if [ -f tla-take-rate/trace-proposals.json ]; then git add tla-take-rate/trace-proposals.json; fi
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -q -m "tla take rate: today ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
+      - name: where TLA stands today (GET requests to a public node) — owner of the address book, roles, open proposals
+        if: always()
+        run: |
+          git fetch -q origin main && git reset -q --hard origin/main
+          node .github/scripts/tla-status/tla-status.mjs
+          git add contract-watch/tla-status.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla status: today ($(date -u +%Y-%m-%d))"
           for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
