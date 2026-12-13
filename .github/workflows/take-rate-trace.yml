@@ -1,0 +1,63 @@
+name: "Archive · TLA take rate — what the recipient did with it"
+
+# 2026-12-13 (owner: "you can use the archive node for anything you need … let's try and get everything we can"). The Take Rate
+# tab shows 22 pools as "moved out" from balances alone. This job reads the transactions in which the recipient contract itself
+# acted — ONE paged search, oldest first — and keeps what left it, what came in and which contracts were called.
+#
+# THE ARCHIVE NODE IS A COURTESY. One request at a time, 500 ms apart. The first request only asks how many transactions there
+# are; above 3,000 the job stops there. At most `limit` requests a run (ceiling 200). It stops at the second 429 / 5xx, at 3
+# failures in a row, or after 20 minutes, and keeps the pages it read so a second run reads only what is left. It shares the
+# `archive-node` queue with every other archive job. BY HAND ONLY — never scheduled, never on push.
+on:
+  workflow_dispatch:
+    inputs:
+      count_only:
+        description: '1 = only ask how many transactions there are (one or two requests)'
+        required: false
+        default: '0'
+      limit:
+        description: 'The most archive requests this run may send (ceiling 200)'
+        required: false
+        default: '80'
+      dry_run:
+        description: '1 = read and report, write nothing'
+        required: false
+        default: '0'
+permissions:
+  contents: write
+concurrency:
+  group: archive-node
+  cancel-in-progress: false
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/take-rate
+            tla-take-rate
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: the script's own check (no network)
+        run: node .github/scripts/take-rate/mock-take-trace.mjs
+      - name: read the recipient's own transactions (one paged search, paced)
+        env:
+          ARCHIVE_LCD: ${{ secrets.ARCHIVE_LCD }}
+          COUNT_ONLY: ${{ inputs.count_only || '0' }}
+          LIMIT: ${{ inputs.limit || '80' }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
+          REQ_DELAY_MS: '500'
+          MAX_MINUTES: '20'
+        run: node .github/scripts/take-rate/take-trace.mjs
+      - name: keep what was read
+        if: inputs.dry_run != '1' && inputs.count_only != '1'
+        run: |
+          git config user.name "take-rate-trace" && git config user.email "bot@thealliancedao.com"
+          git add tla-take-rate/trace-txs.json.gz 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla take rate: the recipient's own transactions ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
