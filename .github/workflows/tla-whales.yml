@@ -17,6 +17,10 @@ name: "Public · TLA whales — who holds each pool's liquidity"
 # 2026-12-13: after the read, a second step with NO network (then-now.mjs) sets today's holders beside the stored pool history
 # (dex-data/eris-apr/daily) → tla-whales/then-now.json: liquidity that left, what that did to the reward rate, who is still there.
 # It keeps its own day-by-day memory in tla-whales/history.json. It names no account.
+#
+# 2026-12-13: the same daily run also keeps the TAKE RATE page current — take-now.mjs (PUBLIC node, about 110 paced GETs: the
+# staking contracts' counters, the take recipient named by the address book, what it holds) and take-derive.mjs (no network)
+# → tla-take-rate/now.json and current.json. Never the archive node: the history was read once, by hand, on 13 Dec 2026.
 on:
   schedule:
     - cron: '17 5 * * *'
@@ -28,7 +32,7 @@ on:
         default: '3000'
   push:
     branches: [main]
-    paths: ['.github/workflows/tla-whales.yml', '.github/scripts/tla-whales/read.mjs', '.github/scripts/tla-whales/then-now.mjs']
+    paths: ['.github/workflows/tla-whales.yml', '.github/scripts/tla-whales/read.mjs', '.github/scripts/tla-whales/then-now.mjs', '.github/scripts/take-rate/take-now.mjs', '.github/scripts/take-rate/take-derive.mjs']
 permissions:
   contents: write
 concurrency:
@@ -49,6 +53,11 @@ jobs:
             member-data/participants
             catalog/trusted
             dex-data/eris-apr/daily
+            dex-data/state-history
+            token-catalog/snapshots/current.json
+            price-history/series
+            tla-take-rate
+            .github/scripts/take-rate
             tla-whales
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
@@ -71,4 +80,15 @@ jobs:
           git add tla-whales/then-now.json tla-whales/history.json; [ -f tla-whales/earning.json ] && git add tla-whales/earning.json
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -q -m "tla whales: then and now ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
+      - name: take rate — its own checks (no network)
+        run: node .github/scripts/take-rate/mock-take-derive.mjs
+      - name: take rate today (GET requests to a public node), then what it adds up to (no network)
+        run: |
+          git fetch -q origin main && git reset -q --hard origin/main
+          node .github/scripts/take-rate/take-now.mjs
+          node .github/scripts/take-rate/take-derive.mjs > /dev/null
+          git add tla-take-rate/now.json tla-take-rate/current.json tla-take-rate/counters.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "tla take rate: today ($(date -u +%Y-%m-%d))"
           for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done; exit 1
