@@ -1,5 +1,32 @@
 # TLA Take Rate Changelog
 
+## tla-take-rate.html 1.1.0 · take-trace 1.1.0 · take-derive 1.2.0 — 2026-12-13 — what the recipient did with what left
+- **The owner:** "next step please" — the tab said 22 pools were "moved out" from balances alone. This reads the transactions.
+- **How:** a DAO contract moves tokens only when a passed proposal is executed. One paged search on the archive node for every
+  transaction in which the recipient contract itself acted — 288 of them, 5 Aug 2024 → 12 Dec 2026, 7 requests a run, none
+  failed (by hand: `take-rate-trace.yml`; it first asks only how many there are and stops above 3,000).
+- **What is kept:** only the 18 that move the take — a token the take sent leaving, liquidity being added, a swap, or a token
+  released by an earlier withdrawal being sent on. The contract's other transactions are read and dropped. **An account (not a
+  contract) is kept as a tag** (`account-<6 hex>`, the same account the same tag), never its address; contracts in full. No
+  memo is read; who pressed "execute" is not stored. (The first two commits of `trace-txs.json.gz`, minutes earlier, held every
+  transaction unnarrowed; the file was replaced, history was not rewritten.)
+- **Result — all 22 pools are accounted for** ($235K of $235K at today's prices):
+  - *Withdrawn through its pool* — 11 pools, about $179K today. Of that $164K is the four Noble-USDC pools, withdrawn on
+    8 Oct 2026 (proposal 276), the USDC.n swapped 1:1 for USDC.inj (280), and added to four USDC.inj pools on 14 Oct (283) —
+    the "added to" rows of the tab.
+  - *Sent to an account* — 16 tokens, about $56K today plus xASTRO and two unnamed LP tokens that are not valued; two accounts.
+    One received xASTRO in five proposals titled "[astro-wars] transfer xASTRO to Neutron"; the other received Skeleton Swap LP
+    tokens and unwrapped bridge assets in proposals whose titles call it the "Operations Wallet".
+- **Titles:** each proposal's title is read once from a public node by the daily step (`trace-proposals.json`) and shown as the
+  DAO wrote it — quoted, not vouched for.
+- **Limits, said on the page:** dollars in this card are today's; LUNA released by a withdrawal joins the contract's other LUNA
+  and is not followed; the record does not say who an account belongs to or what it did after receiving tokens.
+- **Bug found on the way:** the node gives a bank transfer's attributes as amount, recipient, sender in some transactions and
+  recipient, sender, amount in others — the first read missed 45 of 54 outgoing transactions until the parser stopped assuming
+  an order.
+- **Checks:** `mock-take-trace.mjs` 10/10 · `mock-take-derive.mjs` 9/9 · page gate 33/33 on the real file (9 new, incl. no
+  account address anywhere, a title with markup shown as text, no trace → no card). Seen locally at desktop and phone width.
+
 ## tla-take-rate.html 1.0.0 · take-derive 1.1.0 · take-now 1.0.0 — 2026-12-13 — the Take Rate tab
 - **The owner:** "Do we have much data on the take rate and how much was earned from the LPs for the chain? Maybe this should be
   a page in TLA stats, another tab, maybe Take Rate … paint a picture of what it has looked like over time and what current

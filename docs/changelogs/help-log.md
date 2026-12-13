@@ -1,5 +1,13 @@
 # Help Page Changelog
 
+## v1.31.0 — 2026-12-13 — "where did the take go?", "what happened to the Noble pools?"
+
+- **Tool `take_rate` 1.1.0, action `moved`** (`proposal` = one): the trace the Take Rate tab shows — each transaction that moves
+  the take with its day, proposal number, the title as the DAO wrote it, what left, how, and what arrived.
+- **Rule 23 addition:** the title is quoted, not vouched for; an account is a tag and is never guessed at or called a person's
+  wallet; what an account did next is not in the record; dollars in `moved` are today's.
+- **Gate:** `gate-take-rate-tool.mjs` 16/16 on the real file (4 new); `gate-tla-whales-tool.mjs` 53/53.
+
 ## v1.30.0 — 2026-12-13 — "how much has the take rate collected?", "where does it go?"
 
 - **Tool `take_rate` 1.0.0** (`lib/take-rate-tool.js`), reading the file the Take Rate tab renders
