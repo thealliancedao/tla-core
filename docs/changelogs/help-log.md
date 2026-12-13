@@ -1,5 +1,17 @@
 # Help Page Changelog
 
+## v1.28.0 — 2026-12-13 — "how much has left TLA?", "why did the APR jump?"
+
+- **Tool `tla_whales` 1.3.0, action `then_now`:** the same file the Whales page's Leaving & staying view renders
+  (`tla-whales/then-now.json`): staked now against 30 and 90 days ago with the change split into liquidity taken out / prices /
+  pools off the reward list; the reward rate then and now; rewards a week; accounts that left / cut / stayed / added / are new;
+  the largest 1 · 5 · 10 accounts' share of the stake and of the weekly rewards; staked value by verified label; every pool
+  (`pool` = one). `series: true` adds the weekly series.
+- **Rule 22:** the dollar fall is never given without its split; the rate rises because the same LUNA is shared by fewer dollars;
+  an organisation is answered only by its verified-label row; the assistant never says anyone caused others to leave, gained by
+  it on purpose, or why an account moved, and says the record does not tie accounts to people.
+- **Gate:** `gate-tla-whales-tool.mjs` 49/49 on the real files (9 new).
+
 ## v1.27.0 — 2026-11-27 — "is it a bot?", "do they take the rewards out?"
 
 - **Tool `tla_whales` 1.2.0:** `account` returns the last 12 rounds (claims and their worth, deposits, withdrawals), moves a
