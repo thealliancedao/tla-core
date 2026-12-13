@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mock-take-derive.mjs — take-derive.mjs's own check. No network, made-up pools. Exits 1 on any miss.
-import assert from 'node:assert/strict'; import { traceSection, derive, epochOf, countersToDaily, NOT_VALUED } from './take-derive.mjs';
+import assert from 'node:assert/strict'; import { traceSection, followSection, IBC_TAG, derive, epochOf, countersToDaily, NOT_VALUED } from './take-derive.mjs';
 let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exit(1); } };
 const LP = 'cw20:lp1', LP2 = 'cw20:lp2', LP3 = 'cw20:lp3', SINGLE = 'native:amp', day = '2025-01-07', E = epochOf(day);
 const tokens = { uluna: { symbol: 'LUNA', decimals: 6 }, usdc: { symbol: 'USDC.n', decimals: 6 }, odd: { symbol: 'ODD', decimals: 6 }, odd2: { symbol: 'ODD2', decimals: 6 }, amp: { symbol: 'ampX', decimals: 6 } };
@@ -29,4 +29,18 @@ ok('the trace: how each take LP left, in today\'s dollars, with the proposal —
   assert.equal(tr.txs.length, 1); assert.equal(tr.txs[0].title, 'Move it'); const [a, b] = tr.txs[0].sent; assert.equal(a.units, '100', 'two sends of one LP to one place are one row'); assert.equal(a.usd_today, 50); assert.equal(a.how, 'withdrawn through its pool'); assert.equal(a.pct_of_what_the_take_sent, 100);
   assert.equal(b.how, 'sent to an account'); assert.equal(b.to, 'account-abc123'); assert.equal(tr.txs[0].received[0].name, 'LUNA'); assert.equal(tr.txs[0].received[0].usd_today, 1);
   assert.deepEqual(tr.moved_pools, { on_the_tab: 2, with_the_transaction_found: 2, usd_today: 70, usd_today_found: 70 }); assert.equal(tr.by_how.find((h) => h.how === 'sent to an account').accounts, 1); assert.equal(nowDoc.lp[0].left[0].proposal, '7'); assert.equal(nowDoc.lp[2].left, undefined); });
-console.log(`mock-take-derive: ${n}/9 ok`);
+ok('the account the take was sent to: what came back, what was bridged out, and never more than can have come from the take', () => {
+  const R = 'terra1' + 'r'.repeat(58), P = 'terra1' + 'p'.repeat(58), LPK = 'native:lp', U = 'native:usdc', mine = [{ ty: 'MsgExecuteContract', mine: true }];
+  const tx = (t, o) => Object.assign({ t, ok: true, out: [], in: [], calls: [], msgs: mine }, o);
+  const follow = { account: 'account-aaa111', from_height: 1, txs: {
+    a: tx('2026-01-01T00:00:00Z', { msgs: [{ ty: 'MsgExecuteContract', mine: false }], in: [[LPK, '10', R]] }),
+    b: tx('2026-01-02T00:00:00Z', { out: [[LPK, '10', P], ['native:uluna', '5000', 'account-fee']], in: [[U, '4000000', P], ['native:uluna', '6000000', P]], calls: [[P, 'withdraw_liquidity']] }),
+    c: tx('2026-01-03T00:00:00Z', { out: [[U, '3000000', R]] }),
+    d: tx('2026-01-04T00:00:00Z', { out: [[U, '5000000', IBC_TAG]], msgs: [{ ty: 'MsgTransfer', mine: true, receiver_prefix: 'noble' }] }),
+    e: tx('2026-01-05T00:00:00Z', { out: [['native:other', '9', 'account-zzz']] }),
+    f: tx('2026-01-06T00:00:00Z', { msgs: [{ ty: 'MsgExecuteContract', mine: false }], in: [[U, '7000000', R]] }) } };
+  const f = followSection({ follow, recipient: R, nowDoc: { lp: [{ key: LPK, name: 'A-B', sent_units: '10', sent_usd_today: 100 }], not_valued: [] }, tokens: { usdc: { symbol: 'USDC', decimals: 6 } }, prices: { USDC: { '2026-01-01': 1 }, LUNA: { '2026-01-01': 0.5 } } });
+  assert.equal(f.received_from_the_take_recipient.times, 2); assert.deepEqual(f.steps.map((x) => x.what), ['withdrew liquidity', 'sent back to the take recipient', 'bridged out of Terra'], 'a move of a token the take never sent is not listed');
+  assert.equal(f.sent_back_to_the_take_recipient.usd_today, 3); const br = f.steps[2].out[0]; assert.equal(br.amount, 5); assert.equal(br.from_the_take_at_most, 1, '4 came out, 3 went back: at most 1 of the 5 bridged is the take\'s'); assert.equal(f.bridged_out_of_terra.usd_today, 1); assert.equal(f.steps[2].to_chain, 'noble'); assert.equal(br.with, 'the IBC bridge');
+  assert.equal(f.received_and_not_moved_since.length, 1); assert.equal(f.received_and_not_moved_since[0].day, '2026-01-06'); assert.ok(!JSON.stringify(f).includes('account-fee'), 'the fee row is not a move'); });
+console.log(`mock-take-derive: ${n}/10 ok`);
