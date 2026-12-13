@@ -7,7 +7,12 @@ on:
     inputs:
       contracts:
         description: 'Up to four contract addresses, comma-separated'
-        required: true
+        required: false
+        default: ''
+      read_proposals:
+        description: '<proposal module address>:<id>,<id> — read those DAO proposals in full'
+        required: false
+        default: ''
       gov:
         description: '1 = also list Terra governance proposals (newest 14)'
         required: false
@@ -43,6 +48,7 @@ jobs:
           CONTRACTS: ${{ inputs.contracts }}
           LP_HOLDERS: ${{ inputs.lp_holders }}
           GOV: ${{ inputs.gov }}
+          READ_PROPOSALS: ${{ inputs.read_proposals }}
           OUT_NAME: ${{ inputs.out_name }}
         run: node .github/scripts/take-rate/take-who.mjs
       - name: keep it

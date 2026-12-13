@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// take-who.mjs 1.2.0 (2026-12-13) — one-off, public node, READ-ONLY. Which DAO is the contract that some WBTC from the take ended
+// take-who.mjs 1.3.0 (2026-12-13) — one-off, public node, READ-ONLY. Which DAO is the contract that some WBTC from the take ended
 // in? Reads, for the contract(s) in CONTRACTS: the chain's contract info (code id, label, admin), a DAO's own `dump_state` (name,
 // description, modules), its coins, and the titles of its proposal module's newest proposals. About 12 GETs. Never the archive.
 // Writes docs/fixtures/<day>/take-who.json. Titles and names are the contracts' own words — quoted, not vouched for.
@@ -11,7 +11,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 if (Object.keys(process.env).some((k) => /^ARCHIVE_/.test(k) && process.env[k])) { console.error('this job never uses the archive node'); process.exit(1); }
 const core = process.env.CORE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const LCDS = String(process.env.PUBLIC_LCDS || 'https://terra-lcd.publicnode.com,https://phoenix-lcd.terra.dev').split(',').map((s) => s.trim().replace(/\/+$/, ''));
-const WANT = String(process.env.CONTRACTS || '').split(',').map((s) => s.trim()).filter((s) => /^terra1[0-9a-z]{58}$/.test(s)).slice(0, 4); if (!WANT.length) { console.error('CONTRACTS: up to four contract addresses'); process.exit(1); }
+const WANT = String(process.env.CONTRACTS || '').split(',').map((s) => s.trim()).filter((s) => /^terra1[0-9a-z]{58}$/.test(s)).slice(0, 4); if (!WANT.length && !process.env.READ_PROPOSALS) { console.error('CONTRACTS: up to four contract addresses'); process.exit(1); }
 let requests = 0; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(p) { for (const base of LCDS) { await sleep(350); requests++; try { const r = await fetch(base + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20000) }); const j = await r.json().catch(() => null); if (r.ok && j) return j; if (r.status === 400 || r.status === 404 || r.status === 500) return { __err: 'HTTP ' + r.status + (j && j.message ? ' ' + String(j.message).slice(0, 120) : '') }; } catch { } } return { __err: 'no answer' }; }
 const smart = async (a, m) => { const r = await get(`/cosmwasm/wasm/v1/contract/${a}/smart/${Buffer.from(JSON.stringify(m)).toString('base64')}`); return r.__err ? r : r.data; };
@@ -21,7 +21,7 @@ let catalog = {}; try { catalog = JSON.parse(fs.readFileSync(path.join(core, 'ca
 let lpKeys = [], buckets = {}; try { const now = JSON.parse(fs.readFileSync(path.join(core, 'tla-take-rate/now.json'), 'utf8')); lpKeys = [...new Set(Object.values(now.counters).flatMap((r) => Object.keys(r)))]; } catch { }
 try { const src = fs.readFileSync(path.join(core, '.github/scripts/take-rate/take-now.mjs'), 'utf8'); for (const m of src.matchAll(/(stable|project|bluechip|single): '(terra1[0-9a-z]{58})'/g)) buckets[m[1]] = m[2]; } catch { }
 const HOLD = new Set(String(process.env.LP_HOLDERS || '').split(',').map((s) => s.trim()).filter(Boolean));
-const out = { version: 'take-who-1.2.0', at: new Date().toISOString(), contracts: {} };
+const out = { version: 'take-who-1.3.0', at: new Date().toISOString(), contracts: {} };
 for (const a of WANT) { const o = (out.contracts[a] = {}); const info = await get(`/cosmwasm/wasm/v1/contract/${a}`); const ci = info.contract_info || {}; o.info = info.__err ? { error: info.__err } : { code_id: ci.code_id, label: clip(ci.label, 120), admin: ci.admin || null, creator_is_contract: /^terra1[0-9a-z]{58}$/.test(ci.creator || '') ? ci.creator : null };
   const ds = await smart(a, { dump_state: {} });
   if (ds && !ds.__err && ds.config) { o.dao = { name: clip(ds.config.name, 120), description: clip(ds.config.description, 400), dao_uri: clip(ds.config.dao_uri, 200), admin: ds.admin || null, version: ds.version || null, voting_module: ds.voting_module || null, proposal_modules: (ds.proposal_modules || []).map((m) => ({ address: m.address, prefix: m.prefix, status: m.status })), active_proposal_module_count: ds.active_proposal_module_count };
@@ -41,6 +41,12 @@ for (const a of WANT) { const o = (out.contracts[a] = {}); const info = await ge
 if (process.env.GOV === '1') { const g = await get('/cosmos/gov/v1/proposals?pagination.reverse=true&pagination.limit=14'); out.gov = []; for (const p of (g.proposals || [])) { const row = { id: p.id, title: clip(p.title || (p.messages && p.messages[0] && p.messages[0].content && p.messages[0].content.title), 200), status: String(p.status || '').replace('PROPOSAL_STATUS_', ''), expedited: !!p.expedited, submit: p.submit_time, voting_end: p.voting_end_time, messages: (p.messages || []).map((m) => String(m['@type'] || '').split('.').pop()).slice(0, 30), final_tally: p.final_tally_result };
     if (row.status === 'VOTING_PERIOD') { const t = await get(`/cosmos/gov/v1/proposals/${p.id}/tally`); row.tally_now = t.tally || null; } out.gov.push(row); }
   const pool = await get('/cosmos/staking/v1beta1/pool'); out.bonded = pool.pool ? pool.pool.bonded_tokens : null; }
+// 1.3.0: READ_PROPOSALS = <proposal module>:<id>,<id> — those proposals in full: status, expiry, the messages they would run
+// (inner messages decoded; account addresses as tags) and the votes cast so far (voters as tags)
+{ const m = String(process.env.READ_PROPOSALS || '').trim().match(/^(terra1[0-9a-z]{58}):([0-9,]{1,40})$/); if (m) { out.proposals_in_full = [];
+    const scrub = (v) => JSON.parse(JSON.stringify(v, (k, x) => { if (typeof x !== 'string') return x; if (/^terra1[0-9a-z]{38}$/.test(x)) return tag(x); if (k === 'msg' && /^[A-Za-z0-9+/=]{8,}$/.test(x)) { try { return scrub(JSON.parse(Buffer.from(x, 'base64').toString('utf8'))); } catch { return x.slice(0, 60); } } return x.length > 600 ? x.slice(0, 600) + '…' : x; }));
+    for (const id of m[2].split(',').filter(Boolean).slice(0, 4)) { const r = await smart(m[1], { proposal: { proposal_id: Number(id) } }), v = await smart(m[1], { list_votes: { proposal_id: Number(id), limit: 30 } }); const P = r && !r.__err ? r.proposal || r : null;
+      out.proposals_in_full.push(P ? { id: Number(id), title: clip(P.title, 200), description: clip(P.description, 1500), status: P.status, expiration: P.expiration, threshold: P.threshold, total_power: P.total_power, tally: P.votes, msgs: scrub(P.msgs || []), votes: v && !v.__err ? (v.votes || []).map((x) => ({ voter: tag(x.voter), vote: x.vote, power: x.power })) : null } : { id: Number(id), error: r && r.__err }); } } }
 const FILE = process.env.OUT_NAME && /^[a-z0-9-]{3,40}$/.test(process.env.OUT_NAME) ? process.env.OUT_NAME : 'take-who';
 out.requests = requests; const f = path.join(core, `docs/fixtures/${out.at.slice(0, 10)}/${FILE}.json`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(out, null, 1));
 console.log(JSON.stringify({ requests, contracts: Object.fromEntries(Object.entries(out.contracts).map(([a, o]) => [a.slice(0, 9) + '…' + a.slice(-5), { label: o.info.label, dao: o.dao && o.dao.name, proposals: o.proposals ? Object.values(o.proposals).map((r) => r.length) : null, members: o.dao && o.dao.voting_group ? o.dao.voting_group.members.length : null, lp: o.lp ? Object.keys(o.lp).length : null, staked: o.staked_in_tla ? Object.fromEntries(Object.entries(o.staked_in_tla).map(([k, v]) => [k, v && v.length])) : null, coins: o.coins && o.coins.length }])) }));
