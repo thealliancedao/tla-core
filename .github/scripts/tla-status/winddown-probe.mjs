@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// winddown-probe.mjs 1.0.1 (2026-12-19) — public node, READ-ONLY, BY HAND. What the chain says about the TLA wind-down, for the
+// winddown-probe.mjs 1.0.2 (2026-12-19) — public node, READ-ONLY, BY HAND. What the chain says about the TLA wind-down, for the
 // guide page: (1) when the address-book owner's proposals were voted and executed, (2) each staking contract's own message list
 // and what it answers about its incentive blacklist, with every pool's take counters as they stand, (3) the newest transactions
 // through the zapper — which tokens moved and whether they ended with the account that signed.
@@ -7,6 +7,8 @@
 // Writes docs/fixtures/<UTC day>/winddown-probe.json.
 // 1.0.1: the zapper search is kept to the last ZAP_BLOCKS blocks (a search over the contract's whole life did not answer), each
 // attempt is written down, and ONLY=zapper reads that part alone into winddown-zapper.json.
+// 1.0.2: the first public node refuses a height range, so a refusal from one node is not the answer until the other has been asked;
+// ZAP_BLOCKS=0 searches with no range.
 import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 if (Object.keys(process.env).some((k) => /^ARCHIVE_/.test(k) && process.env[k])) { console.error('this job never uses the archive node'); process.exit(1); }
 const core = process.env.CORE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -26,15 +28,15 @@ export function moves(tr) { const out = []; for (const ev of tr.events || (tr.lo
     if (ev.type === 'transfer') { let cur = {}; for (const [k, v] of at) { if (k in cur) { push(cur); cur = {}; } cur[k] = v; } push(cur); function push(c) { if (c.amount && c.recipient) for (const part of String(c.amount).split(',')) { const m = /^(\d+)(.+)$/.exec(part); if (m) out.push({ token: m[2], amount: m[1], from: c.sender || null, to: c.recipient }); } } }
     if (ev.type === 'wasm') { const o = Object.fromEntries(at); if ((o.action === 'transfer' || o.action === 'send') && o.amount && o.to) out.push({ token: o._contract_address, amount: o.amount, from: o.from || null, to: o.to }); } }
   return out; }
-async function raw(p) { for (let a = 0; a < 2; a++) for (const base of LCDS) { if (requests >= MAX) return { status: 0, j: null, text: 'request cap reached' }; await sleep(400 + a * 800); requests++; try { const r = await fetch(base + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(45000) }); const text = await r.text(); let j = null; try { j = JSON.parse(text); } catch { } if (r.ok && j) return { status: r.status, j, text }; if ([400, 404, 500].includes(r.status)) return { status: r.status, j, text }; } catch { } } return { status: 0, j: null, text: 'no answer' }; }
+async function raw(p) { let said = null; for (let a = 0; a < 2; a++) { for (const base of LCDS) { if (requests >= MAX) return { status: 0, j: null, text: 'request cap reached' }; await sleep(400 + a * 800); requests++; try { const r = await fetch(base + p, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(45000) }); const text = await r.text(); let j = null; try { j = JSON.parse(text); } catch { } if (r.ok && j) return { status: r.status, j, text }; if ([400, 404, 500].includes(r.status)) said = { status: r.status, j, text }; } catch { } } if (said) return said; } return { status: 0, j: null, text: 'no answer' }; }
 const smart = async (a, m) => { const r = await raw(`/cosmwasm/wasm/v1/contract/${a}/smart/${Buffer.from(JSON.stringify(m)).toString('base64')}`); return r.status === 200 ? { ok: r.j.data } : { err: mask(String((r.j && r.j.message) || r.text).slice(0, 1500)) }; };
 async function newest(addr, limit, since, log) { for (const key of ['execute._contract_address', 'wasm._contract_address']) for (const d of ['query', 'events']) { const cond = `${key}='${addr}'` + (since ? ` AND tx.height>=${since}` : ''); const r = await raw(`/cosmos/tx/v1beta1/txs?${d}=${encodeURIComponent(cond)}&order_by=ORDER_BY_DESC&page=1&limit=${limit}`); if (log) log.push({ asked: `${d}: ${cond.replace(addr, 'the contract')}`, status: r.status, found: r.j && r.j.tx_responses ? r.j.tx_responses.length : null, said: r.status === 200 ? null : mask(String((r.j && r.j.message) || r.text).slice(0, 200)) }); if (r.status === 200 && (r.j.tx_responses || []).length) return { how: `${d}: ${key}`, txs: r.j.tx_responses }; } return { how: null, txs: [] }; }
 const inner = (m) => { let x = m.msg; if (typeof x === 'string') { try { x = JSON.parse(Buffer.from(x, 'base64').toString('utf8')); } catch { x = {}; } } return x || {}; };
 
 if (process.env.PROBE_SELFTEST !== '1') {
 const blk = await raw('/cosmos/base/tendermint/v1beta1/blocks/latest'); if (blk.status !== 200) { console.error('no block'); process.exit(1); }
-const ONLY = process.env.ONLY || '', ZAP_BLOCKS = Math.min(200000, Number(process.env.ZAP_BLOCKS) || 30000);
-const out = { probe: 'winddown', version: '1.0.1', at: blk.j.block.header.time, height: Number(blk.j.block.header.height) };
+const ONLY = process.env.ONLY || '', ZAP_BLOCKS = Math.min(200000, Number(process.env.ZAP_BLOCKS ?? 30000) || 0);
+const out = { probe: 'winddown', version: '1.0.2', at: blk.j.block.header.time, height: Number(blk.j.block.header.height) };
 // 1. the address-book owner's proposals: who ran what, and when
 if (!ONLY) { const own = await smart(GC, { ownership: {} }), owner = own.ok && own.ok.owner; out.owner = owner || null; out.owner_txs = [];
   if (isCon(owner)) { const ds = await smart(owner, { dump_state: {} }); const pm = ds.ok && ((ds.ok.proposal_modules || []).find((m) => m.status === 'enabled') || (ds.ok.proposal_modules || [])[0]);
@@ -46,7 +48,7 @@ for (const [b, addr] of ONLY ? [] : Object.entries(BUCKETS)) { const S = (out.st
   for (const q of S.query_messages.filter((v) => /blacklist|incentive|inactive/.test(v))) { const r = await smart(addr, { [q]: {} }); S.blacklist[q] = r.ok !== undefined ? r.ok : { error: r.err.slice(0, 300) }; }
   const d = await smart(addr, { whitelisted_asset_details: {} }); S.pools = d.ok ? d.ok.map((w) => ({ info: w.info, whitelisted: w.whitelisted, yearly_take_rate: w.config && w.config.yearly_take_rate, last_taken_s: w.config && w.config.last_taken_s, last_taken: w.config && w.config.last_taken_s ? new Date(w.config.last_taken_s * 1000).toISOString() : null, taken: w.config && w.config.taken, harvested: w.config && w.config.harvested, other_keys: Object.keys(w).filter((k) => !['info', 'config', 'whitelisted'].includes(k)), config_keys: Object.keys(w.config || {}) })) : { error: d.err.slice(0, 300) }; }
 // 3. the newest transactions through the zapper: what moved, and whether it ended with the signer
-{ const log = [], n = await newest(ZAPPER, 6, out.height - ZAP_BLOCKS, log); out.zapper = { contract: ZAPPER, blocks_searched: ZAP_BLOCKS, how: n.how, attempts: log, txs: [] };
+{ const log = [], n = await newest(ZAPPER, 6, ZAP_BLOCKS ? out.height - ZAP_BLOCKS : 0, log); out.zapper = { contract: ZAPPER, blocks_searched: ZAP_BLOCKS, how: n.how, attempts: log, txs: [] };
   for (const tr of n.txs) { const msgs = (tr.tx && tr.tx.body && tr.tx.body.messages) || [], signer = (msgs[0] && (msgs[0].sender || msgs[0].grantee)) || null; const mv = moves(tr);
     const toSigner = {}, fromSigner = {}; for (const x of mv) { if (x.to === signer) toSigner[x.token] = String(BigInt(toSigner[x.token] || 0) + BigInt(x.amount)); if (x.from === signer) fromSigner[x.token] = String(BigInt(fromSigner[x.token] || 0) + BigInt(x.amount)); }
     const leftInZapper = {}; for (const x of mv) { if (x.to === ZAPPER) leftInZapper[x.token] = String(BigInt(leftInZapper[x.token] || 0) + BigInt(x.amount)); if (x.from === ZAPPER) leftInZapper[x.token] = String(BigInt(leftInZapper[x.token] || 0) - BigInt(x.amount)); }
