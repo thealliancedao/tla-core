@@ -1,5 +1,29 @@
 # TLA Stats Changelog
 
+## tla-wind-down.html 1.0.0 · lib/site-header.js 1.17.0 · tla-status 1.1.0 — 2026-12-19 — the wind-down: a guide and a notice
+Owner (18 Dec), after deciding to keep TLA Stats and its jobs running: "take the opportunity to see how we can update and help
+users with where we are at today."
+- **`tla-wind-down.html`** — one page for someone who still holds a position: what has happened and when (from the read), the
+  three kinds of position (a vote lock, LP staked directly, ampLP) with how each stands and what comes back, what the take rate
+  costs while waiting (the daily rate, when the contracts last took, a $100 / $1,000 / $10,000 table), how each position comes
+  out in five steps, what a DAO or multisig has to watch (marked "being tested"), and a fold of what has not been checked.
+  Facts and the proposals' own words; it says it does not say whether to stay or leave.
+- **The notice under the TLA tab bar** (`lib/site-header.js` 1.17.0), on every page that shows the bar: one line with the day
+  incentives were switched off and the day the vote locks were opened, and a link to the guide. The dates are read from
+  `contract-watch/tla-status.json` → `wind_down`; no record or no step → no line. All TLA pages load `?v=1.17.0`.
+- **The dates** (`tla-status.mjs` 1.1.0): each proposal of the DAO that owns the address book now carries when it was executed
+  and, once closed, what it ran. Vote locks opened **14 Dec 2026 03:12 UTC** (proposal 8); incentives switched off
+  **16 Dec 2026 03:56 UTC** (proposal 9: 22 LP tokens across the 4 staking contracts put on the no-incentives list,
+  `BURN_RECIPIENT` repointed). `wind_down` is carried forward when a later read can no longer see those proposals.
+- **The take is still running:** on 19 Dec the contracts' own counters show a take as late as 13:59 UTC that day, and 30 of 85
+  listed LP tokens taken from since incentives were switched off.
+- **Probe** `winddown-probe.mjs` (by hand, public node): fixture `docs/fixtures/2026-12-19/winddown-probe.json`. The staking
+  contracts offer no query for the incentive blacklist (their message list is in the fixture). The public nodes would not answer
+  a search of the zapper's transactions (`winddown-zapper.json` records each attempt), so **where the two tokens end up after a
+  zapper withdrawal is not confirmed** and the page says so.
+- **Not on the page:** any advice, any person, any reason for a decision.
+- Gate `gate-tla-wind-down.mjs` 29/29 on the real read (page, other reads, the notice in the real lib).
+
 ## tla-explained 1.4.0 · lib/tla-player 1.0.0 — 2026-12-05 — one player: the epoch recap, then the eight steps
 Owner: "Should have a view window where the selected video is played and you're able to make full screen, then after the video
 is over you can move to the next video easily. Also where will we have an epoch video?"

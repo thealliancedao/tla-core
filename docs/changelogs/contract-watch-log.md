@@ -1,5 +1,17 @@
 # Contract Watch Changelog
 
+## contract-watch.html 1.6.0 · tla-status 1.1.0 — 2026-12-19 — Where TLA stands, after both proposals ran
+- The card was written while two sets of proposals were open. Both of the owning DAO's have since been executed, and its first
+  line still said they were open.
+- **First line, from the read:** what was done and on which day, how many proposals are open in the owning DAO, which Terra
+  proposals are in voting, and a link to `tla-wind-down.html`.
+- **New list "What has been done":** each step with the time it was executed, the DAO, the proposal number and title; while
+  that DAO is still the address book's owner, also who sent the transaction (a tag) and what each message did.
+- The steps stay, dated, if the address book changes owner (the read carries `wind_down` forward).
+- The TLA tab bar above the card carries the wind-down notice (site header 1.17.0).
+- Gate `gate-contract-status.mjs` 17/17. It failed before this change on the day's real read, because one check expected an open
+  proposal to be there; its selectors now name open-proposal rows only.
+
 ## contract-watch.html 1.5.0 · tla-status 1.0.0 — 2026-12-13 — Where TLA stands
 - **Why now:** on 13 Dec Eris Protocol announced it is decommissioning TLA, and two proposals to do it opened in the DAO that
   owns the address book, while Terra proposal 4866 (hand the address book to the Stewardship, return 13 contracts to earlier

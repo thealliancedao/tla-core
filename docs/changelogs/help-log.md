@@ -1,5 +1,15 @@
 # Help Page Changelog
 
+## v1.35.0 — 2026-12-19 — "can I still withdraw?", "why is my balance shrinking?", "do I lose my rewards?"
+
+- **`tla_status` 1.1.0** adds `wind_down`: the day the vote locks were opened and the day incentives were switched off (the times
+  the proposals were executed), the take rate a day and on $1,000 a day / week / 30 days, when the contracts last took, six plain
+  points for someone who holds a position, and what has not been checked. Link: `https://theadao.com/tla-wind-down.html`.
+- **Rule 25:** answer holders from `wind_down` and give the guide; say what is not tested in the tool's own words (rewards "stay
+  claimable" is the proposal's text; where the two tokens end up is not confirmed; the DAO route is being tested); never tell a
+  visitor to withdraw, stay, claim or sell.
+- Gates: `gate-tla-status-tool.mjs` 13/13, `gate-take-rate-tool.mjs` 20/20, `gate-tla-whales-tool.mjs` 53/53.
+
 ## v1.34.0 — 2026-12-13 — "is TLA shutting down?", "can I withdraw my lock?", "what is proposal 4866?"
 
 - **Tool `tla_status` 1.0.0** (`lib/tla-status-tool.js`), reading the file the "Where TLA stands" card on Contract Watch renders
