@@ -5,7 +5,16 @@ name: "By hand · TLA wind-down probe (public node)"
 # incentive blacklist and take counters, and where tokens end up in the newest zapper transactions.
 # Public node only, at most 60 GETs paced 400 ms, read-only. Writes docs/fixtures/<UTC day>/winddown-probe.json. BY HAND.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "leave empty for the whole read; 'zapper' reads only the newest zapper transactions"
+        required: false
+        default: ''
+      zap_blocks:
+        description: 'how many blocks back to look for zapper transactions (at most 200000)'
+        required: false
+        default: '30000'
 permissions:
   contents: write
 concurrency:
@@ -25,6 +34,9 @@ jobs:
         with:
           node-version: '22'
       - name: read (public node)
+        env:
+          ONLY: ${{ inputs.only }}
+          ZAP_BLOCKS: ${{ inputs.zap_blocks }}
         run: node .github/scripts/tla-status/winddown-probe.mjs
       - name: keep it
         run: |
