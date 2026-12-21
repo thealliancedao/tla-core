@@ -1,61 +1,16 @@
 {
   "meta": {
     "version": "org-system-health-1.1.2",
-    "generated_at": "2026-12-21T00:10:45.674Z",
+    "generated_at": "2026-12-21T01:10:53.591Z",
     "status": "violation"
   },
   "invariants": {
     "bucket_vp_consistency": {
-      "status": "violation",
-      "detail": "stable: the votes behind the paid pools differ by -94.77% between the hourly snapshot and the catalog · stable: 18.87% of the votes in the gauge are not accounted for by any member wallet · project: the votes behind the paid pools differ by -91.18% between the hourly snapshot and the catalog · bluechip: the votes behind the paid pools differ by -91.58% between the hourly snapshot and the catalog · +2 more",
-      "measured": [
-        {
-          "bucket": "stable",
-          "member_vp": 5986680.25,
-          "gauge_votes_vp": 7379482.02,
-          "on_listed_pools_vp": 1503058.91,
-          "off_list_vp": 5876423.11,
-          "member_vs_gauge_pct": -18.87,
-          "catalog_active_sum_vp": 28729167.77,
-          "snapshot_active_sum_vp": 1503058.91,
-          "paid_diff_pct": -94.77
-        },
-        {
-          "bucket": "project",
-          "member_vp": 5691221.26,
-          "gauge_votes_vp": 6211855.11,
-          "on_listed_pools_vp": 3091088.54,
-          "off_list_vp": 3120766.57,
-          "member_vs_gauge_pct": -8.38,
-          "catalog_active_sum_vp": 35007681.96,
-          "snapshot_active_sum_vp": 3086450.47,
-          "paid_diff_pct": -91.18
-        },
-        {
-          "bucket": "bluechip",
-          "member_vp": 5721752.29,
-          "gauge_votes_vp": 6147425.75,
-          "on_listed_pools_vp": 2445090.5,
-          "off_list_vp": 3702335.25,
-          "member_vs_gauge_pct": -6.92,
-          "catalog_active_sum_vp": 29031113.26,
-          "snapshot_active_sum_vp": 2445090.5,
-          "paid_diff_pct": -91.58
-        },
-        {
-          "bucket": "single",
-          "member_vp": 5966293.6,
-          "gauge_votes_vp": 6383584.41,
-          "on_listed_pools_vp": 2811611.12,
-          "off_list_vp": 3571973.29,
-          "member_vs_gauge_pct": -6.54,
-          "catalog_active_sum_vp": 30117977.07,
-          "snapshot_active_sum_vp": 2811611.12,
-          "paid_diff_pct": -90.66
-        }
-      ],
-      "expected": "the same paid pools in both; paid votes within 5%; members' votes within +5% / −10% of the votes in the gauge",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "status": "skipped",
+      "detail": "stamps differ (member 2026-12-20 vs catalog 2026-12-21) — like-for-like requires same day",
+      "measured": null,
+      "expected": null,
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "staked_le_depth": {
       "status": "ok",
@@ -108,19 +63,14 @@
         ]
       },
       "expected": "staked_liquidity_usd <= tvl_usd",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "distribution_fractions_sum": {
-      "status": "ok",
-      "detail": "all buckets sum to 1.0",
-      "measured": {
-        "stable": 1,
-        "project": 1,
-        "bluechip": 1,
-        "single": 1
-      },
-      "expected": "1.0 ± 0.001 per bucket",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "status": "skipped",
+      "detail": "no active pools in catalog",
+      "measured": null,
+      "expected": null,
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "tribute_stream_coverage": {
       "status": "ok",
@@ -136,17 +86,25 @@
         "baseline_period": 215
       },
       "expected": "coverage never decreases per denom",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "bucket_label_agreement": {
-      "status": "ok",
-      "detail": "69 joined pairs agree",
-      "measured": {
-        "pairs_joined": 69,
-        "dust_ignored": []
-      },
+      "status": "violation",
+      "detail": "1 bucket label disagreement(s) — dex-data 1.1.0 resolves from chain; catalog entry likely stale (finding A)",
+      "measured": [
+        {
+          "dex": "astroport",
+          "pool": "LUNA-SOLID",
+          "dex_bucket": "project",
+          "catalog_bucket": "stable",
+          "staked_usd": 2272.06,
+          "staked_from": "dex-data",
+          "dex_as_of": "2026-12-21T01:02:02.200Z",
+          "catalog_as_of": "2026-12-21T00:35:35.049Z"
+        }
+      ],
       "expected": "dex bucket == catalog bucket per pair",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "heartbeat_freshness": {
       "status": "ok",
@@ -157,22 +115,22 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-20T02:45:44.927Z",
-          "age_h": 21.4,
+          "age_h": 22.4,
           "max_age_h": 30
         },
         {
           "product": "token-catalog",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T18:35:30.000Z",
-          "age_h": 5.6,
+          "last": "2026-12-21T00:35:35.049Z",
+          "age_h": 0.6,
           "max_age_h": 6
         },
         {
           "product": "dex-astroport",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:01:48.987Z",
+          "last": "2026-12-21T01:02:02.200Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -180,7 +138,7 @@
           "product": "dex-skeletonswap",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:01:56.471Z",
+          "last": "2026-12-21T01:02:09.490Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -188,7 +146,7 @@
           "product": "dex-astroport-series",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:03:19.328Z",
+          "last": "2026-12-21T01:02:37.953Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -196,7 +154,7 @@
           "product": "dex-skeletonswap-series",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:03:49.167Z",
+          "last": "2026-12-21T01:03:07.642Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -204,7 +162,7 @@
           "product": "tla-voting",
           "status": "fresh",
           "hb_status": "partial",
-          "last": "2026-12-21T00:01:40.888Z",
+          "last": "2026-12-21T01:01:26.745Z",
           "age_h": 0.2,
           "max_age_h": 6
         },
@@ -213,7 +171,7 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-14T01:03:56.317Z",
-          "age_h": 167.1,
+          "age_h": 168.1,
           "max_age_h": 216
         },
         {
@@ -221,7 +179,7 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-14T01:05:47.090Z",
-          "age_h": 167.1,
+          "age_h": 168.1,
           "max_age_h": 216
         },
         {
@@ -229,14 +187,14 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-14T01:03:51.453Z",
-          "age_h": 167.1,
+          "age_h": 168.1,
           "max_age_h": 216
         },
         {
           "product": "nfts-snapshots",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:57:21.540Z",
+          "last": "2026-12-21T00:57:12.095Z",
           "age_h": 0.2,
           "max_age_h": 6
         },
@@ -244,7 +202,7 @@
           "product": "nfts-flows",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:07:31.205Z",
+          "last": "2026-12-21T01:07:21.359Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -253,13 +211,13 @@
           "status": "exempt (one-off)",
           "hb_status": null,
           "last": "2026-07-08T21:02:04.763Z",
-          "age_h": 3963.1
+          "age_h": 3964.1
         },
         {
           "product": "dex-credia",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:02:01.100Z",
+          "last": "2026-12-21T01:02:14.362Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -267,7 +225,7 @@
           "product": "votion-vaults",
           "status": "fresh",
           "hb_status": "partial",
-          "last": "2026-12-20T23:20:45.707Z",
+          "last": "2026-12-21T00:20:36.466Z",
           "age_h": 0.8,
           "max_age_h": 6
         },
@@ -276,46 +234,46 @@
           "status": "fresh",
           "hb_status": "partial",
           "last": "2026-12-20T18:20:42.741Z",
-          "age_h": 5.8,
+          "age_h": 6.8,
           "max_age_h": 30
         },
         {
           "product": "price-history",
           "status": "fresh",
           "hb_status": null,
-          "last": "2026-12-20T00:00:00Z",
-          "age_h": 24.2,
+          "last": "2026-12-21T00:00:00Z",
+          "age_h": 1.2,
           "max_age_h": 50
         },
         {
           "product": "price-history-writer",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T18:36:23.092Z",
-          "age_h": 5.6,
+          "last": "2026-12-21T00:36:47.802Z",
+          "age_h": 0.6,
           "max_age_h": 12
         },
         {
           "product": "capa-supply",
           "status": "fresh",
           "hb_status": "guard_failed",
-          "last": "2026-12-20T18:36:26.991Z",
-          "age_h": 5.6,
+          "last": "2026-12-21T00:36:52.240Z",
+          "age_h": 0.6,
           "max_age_h": 12
         },
         {
           "product": "fuel-supply",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T18:37:08.531Z",
-          "age_h": 5.6,
+          "last": "2026-12-21T00:37:34.856Z",
+          "age_h": 0.6,
           "max_age_h": 12
         },
         {
           "product": "nft-inventory-pixel-lions",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:09:12.125Z",
+          "last": "2026-12-21T01:09:21.138Z",
           "age_h": 0,
           "max_age_h": 6
         },
@@ -323,7 +281,7 @@
           "product": "nft-ledger-adao",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:06:08.873Z",
+          "last": "2026-12-21T01:06:10.067Z",
           "age_h": 0.1,
           "max_age_h": 6
         },
@@ -331,7 +289,7 @@
           "product": "nft-ledger-pixel-lions",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:26:36.909Z",
+          "last": "2026-12-21T00:26:07.672Z",
           "age_h": 0.7,
           "max_age_h": 6
         },
@@ -339,7 +297,7 @@
           "product": "nft-ledger-tla-locks",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:46:39.629Z",
+          "last": "2026-12-21T00:47:15.201Z",
           "age_h": 0.4,
           "max_age_h": 6
         },
@@ -347,7 +305,7 @@
           "product": "ally-positions-liondao",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:20:47.068Z",
+          "last": "2026-12-21T00:20:48.871Z",
           "age_h": 0.8,
           "max_age_h": 6
         },
@@ -356,14 +314,14 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-20T09:40:31.856Z",
-          "age_h": 14.5,
+          "age_h": 15.5,
           "max_age_h": 30
         },
         {
           "product": "tla-snapshot",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:45:43.981Z",
+          "last": "2026-12-21T00:45:53.843Z",
           "age_h": 0.4,
           "max_age_h": 4
         },
@@ -371,7 +329,7 @@
           "product": "tla-participants",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:45:54.177Z",
+          "last": "2026-12-21T00:46:01.618Z",
           "age_h": 0.4,
           "max_age_h": 4
         },
@@ -379,7 +337,7 @@
           "product": "adao-positions",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-20T23:47:45.998Z",
+          "last": "2026-12-21T00:46:53.597Z",
           "age_h": 0.4,
           "max_age_h": 4
         },
@@ -388,14 +346,14 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-20T23:46:46.065Z",
-          "age_h": 0.4,
+          "age_h": 1.4,
           "max_age_h": 30
         },
         {
           "product": "eris-apr",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:03:13.720Z",
+          "last": "2026-12-21T01:02:31.109Z",
           "age_h": 0.1,
           "max_age_h": 4
         },
@@ -404,14 +362,14 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-20T23:15:51.498Z",
-          "age_h": 0.9,
+          "age_h": 1.9,
           "max_age_h": 30
         },
         {
           "product": "network-and-prices",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:05:18.657Z",
+          "last": "2026-12-21T01:05:34.561Z",
           "age_h": 0.1,
           "max_age_h": 4
         },
@@ -419,7 +377,7 @@
           "product": "tla-flows-events",
           "status": "fresh",
           "hb_status": "ok",
-          "last": "2026-12-21T00:02:10.476Z",
+          "last": "2026-12-21T01:02:09.622Z",
           "age_h": 0.1,
           "max_age_h": 4
         },
@@ -428,12 +386,12 @@
           "status": "fresh",
           "hb_status": "ok",
           "last": "2026-12-20T23:49:52.978Z",
-          "age_h": 0.3,
+          "age_h": 1.4,
           "max_age_h": 30
         }
       ],
       "expected": "age <= per-product max_age_h and heartbeat status not failed/error",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "identity_resolution": {
       "status": "ok",
@@ -445,11 +403,11 @@
         "sample": [
           "ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2",
           "ibc/792AAE6279F4709F66068E29A79E6F16BBC0A9B93561A91FC040606793E62D6B",
-          "ibc/88386AC48152D48B34B082648DF836F975506F0B57DBBFC10A54213B1BF484CB",
           "ibc/05D299885B07905B6886F554B39346EA6761246076A1120B1950049B92B922DD",
+          "ibc/88386AC48152D48B34B082648DF836F975506F0B57DBBFC10A54213B1BF484CB",
           "ibc/CF57A83CED6CEC7D706631B5DC53ABC21B7EDA7DF7490732B4361E6D5DD19C73",
-          "ibc/25BC59386BB65725F735EFC0C369BB717AA8B5DAD846EAF9CBF5D0F18F207211",
           "terra1xc7ynquupyfcn43sye5pfmnlzjcw2ck9keh0l2w2a4rhjnkp64uq4pr388",
+          "ibc/25BC59386BB65725F735EFC0C369BB717AA8B5DAD846EAF9CBF5D0F18F207211",
           "terra1ctelwayk6t2zu30a8v9kdg3u2gr0slpjdfny5pjp7m3tuquk32ysugyjdg"
         ],
         "catalog_identity_stats": {
@@ -458,7 +416,7 @@
         }
       },
       "expected": "informational — trend toward zero",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "nft_listings_reconcile": {
       "status": "ok",
@@ -484,7 +442,7 @@
           "inventory_listed_not_open_in_ledger": [],
           "venue_disagreements": [],
           "recent_unconfirmed": [],
-          "ledger_as_of": "2026-12-21T00:06:08.873Z",
+          "ledger_as_of": "2026-12-21T01:06:10.067Z",
           "inventory_as_of": "2026-12-20T23:42:13.191Z",
           "lag_window_h": 2
         },
@@ -508,9 +466,9 @@
           "inventory_listed_not_open_in_ledger": [],
           "venue_disagreements": [],
           "recent_unconfirmed": [],
-          "ledger_as_of": "2026-12-20T23:26:36.909Z",
+          "ledger_as_of": "2026-12-21T00:26:07.672Z",
           "inventory_as_of": "2026-12-16T06:54:19.108Z",
-          "lag_window_h": 112.5
+          "lag_window_h": 113.5
         },
         "burning-lions": {
           "status": "skipped",
@@ -518,33 +476,26 @@
         }
       },
       "expected": "per collection: listings open per the event ledger == inventory listings from contract state, per venue and per token",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "reward_list_valued": {
-      "status": "ok",
-      "detail": "17 paid pools valued (Eris-method feed unreadable — total not cross-checked)",
-      "measured": {
-        "paid_pools": 17,
-        "unvalued": [],
-        "tla_staked_usd_snapshot": 104503.53,
-        "tla_staked_usd_eris_method": 0,
-        "diff_pct": null,
-        "snapshot_version": "tla-snapshot-1.3.0"
-      },
-      "expected": "every paid pool valued; totals within 5%",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "status": "skipped",
+      "detail": "no pool in the TLA snapshot carries the chain distribution",
+      "measured": null,
+      "expected": null,
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "rewards_sum_to_emission": {
-      "status": "ok",
-      "detail": "per-pool emissions add up to 100.0% of the emission",
+      "status": "violation",
+      "detail": "per-pool emissions add up to 26.2% of the emission",
       "measured": {
-        "per_pool_sum_over_emission": 1,
+        "per_pool_sum_over_emission": 0.262,
         "off_list_but_active_or_paid": [],
         "active_pools_with_unread_list": 0,
         "snapshot_version": "tla-snapshot-1.3.0"
       },
       "expected": "98–102% of the emission; no pool off its gauge's list active or paid",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     },
     "pnl_integrity": {
       "status": "ok",
@@ -565,7 +516,7 @@
         "wallets_flagged": 35
       },
       "expected": "no fault-severity check above zero",
-      "as_of": "2026-12-21T00:10:45.674Z"
+      "as_of": "2026-12-21T01:10:53.591Z"
     }
   }
 }
